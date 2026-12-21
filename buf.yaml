@@ -1,0 +1,15 @@
+# Configuration of the buf CLI (https://buf.build) for the Cokuyo protocol.
+# One module at the root: files live in cokuyo/<major>/, such as cokuyo/v1/,
+# and their package is cokuyo.<major>, such as cokuyo.v1.
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - STANDARD
+breaking:
+  # FILE is the strictest set: within a package, such as cokuyo.v1, nothing
+  # may be removed, renamed, renumbered or retyped. A breaking change goes in
+  # a new major package, such as cokuyo.v2.
+  use:
+    - FILE

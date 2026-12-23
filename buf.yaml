@@ -7,9 +7,16 @@ modules:
 lint:
   use:
     - STANDARD
+  # The codes of an error have no prefix: people read them in JSON.
+  ignore_only:
+    ENUM_VALUE_PREFIX:
+      - cokuyo/v1/error.proto
+    ENUM_ZERO_VALUE_SUFFIX:
+      - cokuyo/v1/error.proto
 breaking:
   # FILE is the strictest set: within a package, such as cokuyo.v1, nothing
   # may be removed, renamed, renumbered or retyped. A breaking change goes in
-  # a new major package, such as cokuyo.v2.
+  # a new major package, such as cokuyo.v2. CI checks it only from the tag
+  # v1.0.0 on: until then, while version 1 is built, anything may change.
   use:
     - FILE

@@ -1,0 +1,242 @@
+// The namespace: the tree of folders and variables of a tenant.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/alarm.proto";
+import "cokuyo/v1/error.proto";
+import "cokuyo/v1/values.proto";
+
+// A folder of the tree.
+message Folder {
+  // It never changes.
+  uint64 id = 1;
+  // The folder it is in. Left out at the root.
+  optional uint64 parent = 2;
+  string name = 3;
+}
+
+// The definition of a variable. Its value is not part of it.
+message Variable {
+  // It never changes.
+  uint64 id = 1;
+  // The folder it is in. Left out at the root.
+  optional uint64 parent = 2;
+  string name = 3;
+  VariableType type = 4;
+  // The unit of its values. Left out when it has none.
+  optional string unit = 5;
+  // What it is, in one line. Left out when it has none.
+  optional string description = 6;
+  HistoryRule history = 7;
+  // Whether a reading equal to the current value counts too, as in a reader of
+  // bar codes, where two equal codes are two boxes.
+  bool every_reading = 8;
+  repeated Alarm alarms = 9;
+}
+
+// The type of a variable, with the limits of its values. A write outside the
+// limits is refused; a reading outside them is kept as uncertain.
+message VariableType {
+  oneof type {
+    IntType int_type = 1;
+    FloatType float_type = 2;
+    BoolType bool_type = 3;
+    TextType text_type = 4;
+  }
+}
+
+// A 64-bit signed integer.
+message IntType {
+  optional sint64 min = 1;
+  optional sint64 max = 2;
+}
+
+// A 64-bit floating-point number.
+message FloatType {
+  optional double min = 1;
+  optional double max = 2;
+}
+
+// True or false.
+message BoolType {}
+
+// A text. When it has no limit, the server gives it 256 characters.
+message TextType {
+  oneof limit {
+    // The most characters, up to 4,096. A longer reading is cut.
+    uint32 max_chars = 1;
+    // The only texts allowed, such as "auto" and "manual".
+    TextOptions options = 2;
+  }
+}
+
+// The only texts that a variable allows.
+message TextOptions {
+  repeated string options = 1;
+}
+
+// Which changes of a variable the history keeps.
+message HistoryRule {
+  // Every change when left out.
+  HistoryMode mode = 1;
+  // With HISTORY_MODE_DEADBAND, how much a number must change to be kept.
+  double deadband = 2;
+}
+
+// See HistoryRule.
+enum HistoryMode {
+  HISTORY_MODE_UNSPECIFIED = 0;
+  // Every change.
+  HISTORY_MODE_ALL = 1;
+  // Only for numbers: a change larger than the deadband, or of quality.
+  HISTORY_MODE_DEADBAND = 2;
+  // Nothing from now on. What was kept before stays.
+  HISTORY_MODE_OFF = 3;
+}
+
+// A folder, as a request names it.
+message FolderRef {
+  oneof folder {
+    uint64 id = 1;
+    // Its path, such as "/north/line1". The root is "/".
+    string path = 2;
+  }
+}
+
+// Lists what is directly in a folder, page by page.
+message BrowseRequest {
+  // The root when left out.
+  FolderRef folder = 1;
+  // The most items to give. The server chooses when it is 0, and may give fewer.
+  uint32 page_size = 2;
+  // The next_cursor of the page before. Empty for the first one.
+  string cursor = 3;
+}
+
+// A page of a folder: first its folders and then its variables, both by name.
+message BrowseResponse {
+  repeated Folder folders = 1;
+  repeated Variable variables = 2;
+  // What to send for the next page. Empty in the last one.
+  string next_cursor = 3;
+}
+
+// Gives the path and the definition of some variables, such as those of a view,
+// which knows only their ids.
+message DescribeVariablesRequest {
+  // The variables, by id.
+  repeated uint64 ids = 1;
+  // More variables, by path.
+  repeated string paths = 2;
+}
+
+// The variables asked for.
+message DescribeVariablesResponse {
+  // One for each variable, first those of `ids` and then those of `paths`, in
+  // the same order.
+  repeated VariableDescription variables = 1;
+}
+
+// What DescribeVariables gives of one variable.
+message VariableDescription {
+  oneof result {
+    LocatedVariable variable = 1;
+    // It does not exist, or the account may not view it.
+    Error error = 2;
+  }
+}
+
+// A variable and where it is now.
+message LocatedVariable {
+  // Its path, such as "/north/line1/temperature".
+  string path = 1;
+  Variable variable = 2;
+}
+
+// Changes the tree, all of it or nothing. Larger changes go through
+// ImportNamespace.
+message EditNamespaceRequest {
+  // Up to 10,000, done in order: each one sees what those before it did, so a
+  // variable can be created in a folder of the same request, by its path.
+  repeated NamespaceEdit edits = 1;
+}
+
+// One change of the tree.
+message NamespaceEdit {
+  oneof edit {
+    CreateFolder create_folder = 1;
+    EditFolder edit_folder = 2;
+    // Removes a folder, with everything inside it.
+    FolderRef remove_folder = 3;
+    CreateVariable create_variable = 4;
+    EditVariable edit_variable = 5;
+    // Removes a variable. Its history stays.
+    VariableRef remove_variable = 6;
+  }
+}
+
+// Creates an empty folder.
+message CreateFolder {
+  // The folder to create it in: the root when left out.
+  FolderRef parent = 1;
+  string name = 2;
+}
+
+// Renames or moves a folder, with everything inside it. What is left out stays
+// as it is.
+message EditFolder {
+  FolderRef folder = 1;
+  // The folder to move it to.
+  FolderRef move_to = 2;
+  optional string name = 3;
+}
+
+// Creates a variable. The server gives its id and those of its alarms.
+message CreateVariable {
+  // The folder to create it in: the root when left out.
+  FolderRef parent = 1;
+  string name = 2;
+  VariableType type = 3;
+  optional string unit = 4;
+  optional string description = 5;
+  HistoryRule history = 6;
+  bool every_reading = 7;
+  repeated AlarmDefinition alarms = 8;
+}
+
+// Edits, renames or moves a variable. What is left out stays as it is, so two
+// people who change different things do not undo each other.
+message EditVariable {
+  VariableRef variable = 1;
+  // The folder to move it to.
+  FolderRef move_to = 2;
+  optional string name = 3;
+  // Its limits. The type itself must be the one it has.
+  VariableType type = 4;
+  // An empty text removes it.
+  optional string unit = 5;
+  // An empty text removes it.
+  optional string description = 6;
+  HistoryRule history = 7;
+  optional bool every_reading = 8;
+  // What changes of its alarms, in order. The others stay as they are.
+  repeated AlarmEdit alarms = 9;
+}
+
+// The change is stored. When it is refused, the error has one item: the first
+// edit that cannot be done.
+message EditNamespaceResponse {
+  // The batch it is in.
+  uint64 seq = 1;
+  // The ids of what was created, in the order of the edits.
+  repeated CreatedItem created = 2;
+}
+
+// The id of something created.
+message CreatedItem {
+  oneof item {
+    uint64 folder = 1;
+    uint64 variable = 2;
+  }
+}

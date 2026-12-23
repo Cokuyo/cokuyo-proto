@@ -17,37 +17,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      # buf fails on a module with no .proto file, which is the case until the
-      # first definitions are written. Breaking changes are checked against
-      # the base of a pull request, or the previous commit on main, once that
-      # commit has definitions.
-      - name: Look for .proto files
-        id: files
-        env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+      # The protocol is frozen from v1.0.0 on. Before that tag there is
+      # nothing to compare with, so any change is allowed.
+      - name: Look for the latest release
+        id: release
         run: |
-          has_protos() { git ls-tree -r --name-only "$1" -- cokuyo | grep -q '\.proto$'; }
-          if has_protos HEAD; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "No .proto files yet; nothing to check." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          if git cat-file -e "$BASE^{commit}" 2>/dev/null && has_protos "$BASE"; then
-            echo "breaking=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "breaking=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          tag="$(git tag --list 'v[1-9]*' --sort=-version:refname | grep -v -e '-' | head -n 1 || true)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Breaking changes checked against: ${tag:-nothing, no release yet}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: bufbuild/buf-action@v1
-        if: steps.files.outputs.found == 'true'
         with:
           version: 1.76.0
           lint: true
           format: true
-          breaking: ${{ steps.files.outputs.breaking == 'true' }}
-          breaking_against: .git#ref=${{ steps.files.outputs.base }}
+          breaking: ${{ steps.release.outputs.tag != '' }}
+          breaking_against: .git#tag=${{ steps.release.outputs.tag }}
           push: false
           archive: false
           pr_comment: false

@@ -1,0 +1,80 @@
+// The error that both channels share.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+// Why something was not done.
+//
+// On the request channel it is the body of the response, whose HTTP status
+// follows from the code.
+message Error {
+  ErrorCode code = 1;
+  // An explanation in English, for people. Programs use the code.
+  string message = 2;
+  // What the error is about, when it is about one thing.
+  oneof target {
+    // A variable, by its id.
+    uint64 variable = 3;
+    // A folder or a variable, by its path.
+    string path = 4;
+    // A field of the request, such as "after_seq".
+    string field = 5;
+  }
+  // Whether the same request may simply be sent again.
+  bool retryable = 6;
+  // How long to wait before that, when the server knows.
+  optional uint32 retry_after_ms = 7;
+  // What is wrong with each item of a request that has several, such as the
+  // values of a write. The items that are not here were fine, but were not done
+  // either.
+  repeated ItemError items = 8;
+}
+
+// What is wrong with one item of a request.
+message ItemError {
+  // The position of the item in the request, from 0.
+  uint32 position = 1;
+  Error error = 2;
+}
+
+// The codes of an error, each with its HTTP status. A client treats a code it
+// does not know as INTERNAL, and looks at `retryable`.
+//
+// They have no prefix, unlike the other enums, because people read them in the
+// JSON of the request channel.
+enum ErrorCode {
+  UNSPECIFIED = 0;
+  // 400. The message is malformed or misses a field.
+  INVALID_REQUEST = 1;
+  // 401. No token, or it expired or was revoked.
+  UNAUTHENTICATED = 2;
+  // 403. The account may not do this on this path.
+  PERMISSION_DENIED = 3;
+  // 404. The variable, folder or resource does not exist.
+  NOT_FOUND = 4;
+  // 409. Something with that name or path already exists.
+  ALREADY_EXISTS = 5;
+  // 400. The value does not match the type of the variable.
+  TYPE_MISMATCH = 6;
+  // 400. The value is outside the limits of the variable.
+  OUT_OF_RANGE = 7;
+  // 403. A quota of the tenant is used up.
+  QUOTA_EXCEEDED = 8;
+  // 429. Too many requests in a short time.
+  RATE_LIMITED = 9;
+  // 409. The write needs a plant gateway that is not connected. It is never
+  // sent again on its own: minutes later it could be dangerous.
+  GATEWAY_OFFLINE = 10;
+  // 503. The tenant is starting or changing leader, or its disk does not
+  // answer.
+  UNAVAILABLE = 11;
+  // 400. The server no longer accepts the version of the protocol of the
+  // client.
+  VERSION_UNSUPPORTED = 12;
+  // 500. A fault in the server.
+  INTERNAL = 13;
+  // 409. It cannot be removed while something else uses it.
+  IN_USE = 14;
+  // 409. Somebody else changed it after the client read it.
+  CONFLICT = 15;
+}

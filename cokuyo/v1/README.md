@@ -1,7 +1,58 @@
 # cokuyo.v1
 
-Version 1 of the Cokuyo protocol: the live channel and the REST API. The
-definitions are not written yet.
+Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 
-Every file here declares `package cokuyo.v1;`. Changes within this package only
-add; anything that would break a client goes in a new package, `cokuyo.v2`.
+| File | What it holds |
+| --- | --- |
+| `live.proto` | The live channel: its envelopes, the start and the end of a connection. |
+| `values.proto` | Values, and how to read and write them. |
+| `subscription.proto` | Following variables and folders. |
+| `namespace.proto` | The tree of folders and variables, and how to edit it. |
+| `alarm.proto` | How the alarms of a variable are defined. |
+| `publish.proto` | How plant gateways and External drivers send what they read. |
+| `error.proto` | The error that both channels share. |
+| `values_service.proto`, `namespace_service.proto` | The resources of the request channel. |
+
+Login, history, events, the list of active alarms and the rest of the
+administration are added as they are built.
+
+## The live channel
+
+One WebSocket at `/api/v1/live`, with one binary message in each frame.
+
+1. The client sends `Hello`, and the server answers `Welcome`, or `Goodbye` with
+   the error.
+2. The client sends each `Request` with a number of its choice, and the `Reply`
+   has the same number. Several may wait at once, and their replies may come in
+   any order.
+3. The server sends `Update` for each subscription, and `Ping` every 10 seconds,
+   which the client answers with `Pong`.
+
+What each mode of a subscription gives:
+
+| Mode | Gives | For |
+| --- | --- | --- |
+| `Latest` | The last value of each variable, at most every 100 ms or the interval chosen | Screens |
+| `Every` | Every stored change, in order, from a past batch if asked | Programs that count or copy |
+| `Commands` | Only what people and programs write, never merged | What takes writes to a device |
+
+## The request channel
+
+REST under `/api/v1`. Each `rpc` has its method and its path in a comment.
+
+- Bodies are Protobuf (`application/x-protobuf`) or JSON (`application/json`), in
+  the standard JSON form of Protobuf. In it, 64-bit integers are texts: `"1001"`.
+- In a `GET`, the fields of the request go in the query, and a repeated one is
+  written several times.
+- What fails has an HTTP status and an `Error` as its body.
+- Lists come in pages: `page_size` and `cursor` in the request, `next_cursor` in
+  the response, empty in the last page.
+- An object that people edit has a `revision`: the seq of its last change. An
+  edit carries the one it started from, and is refused with `CONFLICT` when
+  somebody else changed the object since.
+
+## Units
+
+- Fields that end in `_us` are microseconds; a time counts them since 1 January
+  1970 UTC. Those that end in `_ms` are milliseconds.
+- Ids are numbers given by the server from 1 on, and are never used again.

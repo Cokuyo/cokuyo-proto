@@ -1,0 +1,183 @@
+// Subscriptions: following variables and folders on the live channel.
+//
+// They belong to their connection. After losing it, the client subscribes
+// again.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/error.proto";
+import "cokuyo/v1/namespace.proto";
+import "cokuyo/v1/values.proto";
+
+// Follows some variables.
+message SubscribeRequest {
+  // A number chosen by the client, which no other open subscription of this
+  // connection has. Everything the server sends of it carries it.
+  uint32 subscription = 1;
+  // The variables, by id.
+  repeated uint64 ids = 2;
+  // More variables, by path. A variable that later moves is still followed.
+  repeated string paths = 3;
+  oneof mode {
+    Latest latest = 4;
+    Every every = 5;
+    Commands commands = 6;
+  }
+}
+
+// The latest value of each variable, as screens need. When one changes several
+// times between two sends, only its last value is sent. A value from a device
+// may arrive before it is stored.
+message Latest {
+  // The shortest time between two sends: 100 ms when left out.
+  optional uint32 interval_ms = 1;
+}
+
+// Every change, in order and already stored, as a program that counts needs.
+message Every {
+  // The last batch that the client has in full, so the changes after it are
+  // sent first. When left out, the changes from now on.
+  optional uint64 after_seq = 1;
+}
+
+// Only what people and programs write, in order and never merged, for a plant
+// gateway or an External driver that takes it to a device. It answers each one
+// with a WriteResult.
+message Commands {}
+
+// The subscription is open for the variables without an error.
+message SubscribeResponse {
+  // One for each variable, first those of `ids` and then those of `paths`, in
+  // the same order. With `after_seq`, they come without a value: the changes
+  // since then follow.
+  repeated VariableResult variables = 1;
+  // In every and commands modes, the batch after which changes follow. A client
+  // that loses its connection before any Update goes on after this one.
+  uint64 after_seq = 2;
+}
+
+// Follows more variables with a subscription in latest mode, which keeps its
+// interval. In the other modes, the client opens another subscription.
+message AddVariablesRequest {
+  uint32 subscription = 1;
+  repeated uint64 ids = 2;
+  repeated string paths = 3;
+}
+
+// The variables without an error are followed too.
+message AddVariablesResponse {
+  // As in SubscribeResponse.
+  repeated VariableResult variables = 1;
+}
+
+// Follows the folders and variables directly in some folders, as the Designer
+// does with those it has open. It never gives values.
+//
+// The client lists each folder after the reply, so it misses nothing; what
+// arrives may repeat what the list had.
+message SubscribeTreeRequest {
+  // As in SubscribeRequest.
+  uint32 subscription = 1;
+  // The folders, by id.
+  repeated uint64 ids = 2;
+  // More folders, by path. The root is "/".
+  repeated string paths = 3;
+}
+
+// The subscription is open for the folders without an error.
+message SubscribeTreeResponse {
+  // One for each folder, first those of `ids` and then those of `paths`, in the
+  // same order.
+  repeated FolderResult folders = 1;
+}
+
+// What a request gives of one folder.
+message FolderResult {
+  // Its id. Left out for the root, which has none.
+  optional uint64 id = 1;
+  // It does not exist, or the account may not view it.
+  Error error = 2;
+}
+
+// Ends a subscription, or stops following part of it. An Update that was on its
+// way may still arrive after the reply of the server.
+message UnsubscribeRequest {
+  uint32 subscription = 1;
+  // The variables or folders to stop following. When there are none, the whole
+  // subscription ends.
+  repeated uint64 ids = 2;
+}
+
+// It is done.
+message UnsubscribeResponse {}
+
+// Changes of the variables of a subscription.
+message Update {
+  uint32 subscription = 1;
+  // The batch of the changes. Left out in latest mode, which joins changes of
+  // several batches, some of them not stored yet.
+  BatchInfo batch = 2;
+  // In every and commands modes, in the order they happened. In latest mode, at
+  // most one for each variable.
+  repeated Change changes = 3;
+  // The variables that no longer exist. They are no longer followed. Another
+  // variable with the same path is a different one.
+  repeated uint64 removed = 4;
+}
+
+// A batch of the log of the tenant.
+message BatchInfo {
+  // Its number. It only grows, but may skip some.
+  uint64 seq = 1;
+  // The time of the server when it closed.
+  int64 server_time_us = 2;
+  // Whether more of the same batch follows, because it did not fit in one
+  // message. The client has it in full only after the one without this.
+  bool more = 3;
+}
+
+// A change of a variable.
+message Change {
+  uint64 variable = 1;
+  Value value = 2;
+  // The number of the write, when a person or a program wrote it. A program
+  // knows its own writes by it. Left out in latest mode.
+  optional fixed64 write_id = 3;
+  // Whether it is an old value, which a plant gateway kept during an outage.
+  // The current value does not change. Never in latest mode.
+  bool backfill = 4;
+}
+
+// Changes of the folders of a subscription.
+message TreeUpdate {
+  uint32 subscription = 1;
+  BatchInfo batch = 2;
+  // In the order they happened.
+  repeated TreeChange changes = 3;
+}
+
+// A change of the tree.
+message TreeChange {
+  oneof change {
+    // A folder was created, renamed or moved. When its parent is not a folder
+    // that the client follows, it moved out of one.
+    Folder folder_set = 1;
+    // A variable was created, edited, renamed or moved, in the same way.
+    Variable variable_set = 2;
+    // A folder was removed, with everything inside it. When it is one that the
+    // client follows, it is no longer followed.
+    uint64 folder_removed = 3;
+    // A variable was removed.
+    uint64 variable_removed = 4;
+  }
+}
+
+// The client fell so far behind, or was away for so long, that the log no
+// longer keeps some changes. The subscription goes on after them by itself. What
+// is missing is in the history.
+message Gap {
+  uint32 subscription = 1;
+  // The last batch that is missing.
+  uint64 through_seq = 2;
+}

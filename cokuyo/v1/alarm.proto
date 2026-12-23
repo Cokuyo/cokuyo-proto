@@ -1,0 +1,89 @@
+// How the alarms of a variable are defined.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/values.proto";
+
+// An alarm of a variable.
+message Alarm {
+  // It never changes.
+  uint64 id = 1;
+  AlarmDefinition definition = 2;
+}
+
+// When an alarm is active, and what it tells people.
+message AlarmDefinition {
+  AlarmCondition condition = 1;
+  AlarmPriority priority = 2;
+  // How long the condition must hold before the alarm is active.
+  uint64 delay_on_ms = 3;
+  // How long the condition must be over before the alarm returns to normal.
+  uint64 delay_off_ms = 4;
+  // What operators read. When left out, it is built from the path and the
+  // condition.
+  optional string message = 5;
+  // What the operator should do, and what happens if nobody does it.
+  optional string response = 6;
+}
+
+// What makes an alarm active.
+message AlarmCondition {
+  oneof condition {
+    // A number passes a limit.
+    LimitCondition limit = 1;
+    // An integer, a boolean or a text equals this. Not for floats.
+    Data equals = 2;
+    // The quality of the variable is bad.
+    BadQualityCondition bad_quality = 3;
+  }
+}
+
+// A number passes a limit.
+message LimitCondition {
+  LimitLevel level = 1;
+  double limit = 2;
+  // How far the value must move back past the limit for the condition to be
+  // over.
+  double deadband = 3;
+}
+
+// The quality of the variable is bad.
+message BadQualityCondition {}
+
+// The four limits a number can have. Each one is an alarm of its own.
+enum LimitLevel {
+  LIMIT_LEVEL_UNSPECIFIED = 0;
+  // Above the second high limit.
+  LIMIT_LEVEL_HIGH_HIGH = 1;
+  // Above the first high limit.
+  LIMIT_LEVEL_HIGH = 2;
+  // Below the first low limit.
+  LIMIT_LEVEL_LOW = 3;
+  // Below the second low limit.
+  LIMIT_LEVEL_LOW_LOW = 4;
+}
+
+// How soon somebody must act on an alarm.
+enum AlarmPriority {
+  ALARM_PRIORITY_UNSPECIFIED = 0;
+  // Be aware.
+  ALARM_PRIORITY_LOW = 1;
+  // Act within the shift.
+  ALARM_PRIORITY_MEDIUM = 2;
+  // Act soon.
+  ALARM_PRIORITY_HIGH = 3;
+  // Act now: safety, large loss or damage.
+  ALARM_PRIORITY_CRITICAL = 4;
+}
+
+// A change of the alarms of a variable.
+message AlarmEdit {
+  oneof edit {
+    AlarmDefinition add = 1;
+    // Gives the alarm with this id another definition. Its past stays.
+    Alarm set = 2;
+    // Removes the alarm with this id.
+    uint64 remove = 3;
+  }
+}

@@ -1,0 +1,46 @@
+// The `namespace` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+// Imports and exports the tree as YAML.
+service NamespaceService {
+  // POST /api/v1/namespace/import?folder=/north
+  //
+  // The body is the YAML itself, as application/yaml.
+  rpc ImportNamespace(ImportNamespaceRequest) returns (ImportNamespaceResponse);
+  // GET /api/v1/namespace/export?folder=/north
+  //
+  // The body of the response is the YAML itself, as application/yaml.
+  rpc ExportNamespace(ExportNamespaceRequest) returns (ExportNamespaceResponse);
+}
+
+// Applies a YAML to the tree, all of it or nothing.
+message ImportNamespaceRequest {
+  // The path of the folder that the YAML is about: the root when left out.
+  string folder = 1;
+  // One name may stand for many, such as `pump[1:50]`.
+  string yaml = 2;
+}
+
+// The import is stored.
+message ImportNamespaceResponse {
+  // The batch it is in.
+  uint64 seq = 1;
+  // How many folders it created or changed.
+  uint32 folders = 2;
+  // How many variables it created or changed.
+  uint32 variables = 3;
+}
+
+// Gives part of the tree as YAML.
+message ExportNamespaceRequest {
+  // The path of the folder to export, with everything inside it: the root when
+  // left out.
+  string folder = 1;
+}
+
+// The tree, in the format that ImportNamespace takes.
+message ExportNamespaceResponse {
+  string yaml = 1;
+}

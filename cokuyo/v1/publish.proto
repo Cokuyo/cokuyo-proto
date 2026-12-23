@@ -1,0 +1,88 @@
+// How plant gateways and External drivers send what they read.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/error.proto";
+import "cokuyo/v1/values.proto";
+
+// Readings and results of writes. They are shown at once and answered with
+// Stored when they are in the log, or with NotStored.
+//
+// Each one has the number after that of the one before, and the server keeps
+// the last one it stored, also after a restart. So nothing is counted twice
+// after a cut: Welcome tells the last one stored, the client forgets everything
+// up to it, and goes on with the next number.
+message Publish {
+  uint64 number = 1;
+  // Whether these are old values, kept during an outage. They go to the log and
+  // the history, but do not change current values, raise alarms or reach
+  // transforms.
+  bool backfill = 2;
+  repeated IntegrationReadings integrations = 3;
+}
+
+// What one integration read.
+message IntegrationReadings {
+  // The integration. An External driver may leave it out, since its token is of
+  // only one.
+  uint64 integration = 1;
+  // In the order they happened.
+  repeated Reading readings = 2;
+}
+
+// What an integration says of one variable.
+message Reading {
+  uint64 variable = 1;
+  oneof reading {
+    // Its device gave a value.
+    Value value = 2;
+    // Only its quality changes, such as when its device does not answer. The
+    // variable keeps the data it had.
+    QualityChange quality = 3;
+    // Its device took a write, or did not.
+    WriteResult write_result = 4;
+  }
+}
+
+// Another quality for the data that a variable has.
+message QualityChange {
+  // When it happened.
+  int64 source_time_us = 1;
+  Quality quality = 2;
+  // As in Value.
+  Reason reason = 3;
+}
+
+// What became of a write that arrived in commands mode.
+message WriteResult {
+  // The number of the write, as it arrived in its Change.
+  fixed64 write_id = 1;
+  // The batch it arrived in.
+  uint64 seq = 2;
+  // When the device took it or refused it.
+  int64 source_time_us = 3;
+  // Whether the device took it.
+  bool applied = 4;
+  // Why it did not, for whoever wrote it.
+  string failure = 5;
+}
+
+// A Publish is stored, and its sender may forget it.
+message Stored {
+  // The number of the Publish.
+  uint64 number = 1;
+  // The batch it is in.
+  uint64 seq = 2;
+  // The variables that do not exist, whose readings are lost.
+  repeated uint64 unknown_variables = 3;
+}
+
+// A Publish is not stored, and neither is any that was sent after it. When the
+// error is retryable, the client sends all of them again, in order, from this
+// one.
+message NotStored {
+  // The number of the Publish.
+  uint64 number = 1;
+  Error error = 2;
+}

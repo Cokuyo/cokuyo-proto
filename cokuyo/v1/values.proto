@@ -1,0 +1,153 @@
+// Values of variables: what they are, and how to read and write them.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/error.proto";
+
+// A value of a variable.
+message Value {
+  Data data = 1;
+  // When it was produced, given by the device, the integration or whoever
+  // wrote it. It never orders values.
+  int64 source_time_us = 2;
+  Quality quality = 3;
+  // Why the quality is not good. Left out when it is.
+  Reason reason = 4;
+}
+
+// The data of a value, of one of the four types of variable.
+message Data {
+  oneof data {
+    sint64 int_value = 1;
+    double float_value = 2;
+    bool bool_value = 3;
+    string text_value = 4;
+  }
+}
+
+// Whether a value can be trusted. A client never shows as good a quality that
+// it does not know.
+enum Quality {
+  QUALITY_UNSPECIFIED = 0;
+  // Current and trusted.
+  QUALITY_GOOD = 1;
+  // Usable with care.
+  QUALITY_UNCERTAIN = 2;
+  // Not to be trusted.
+  QUALITY_BAD = 3;
+}
+
+// Why a value is uncertain or bad. A client that does not know a reason shows
+// the quality alone.
+enum Reason {
+  REASON_UNSPECIFIED = 0;
+  // Its source stopped reporting, or the connection dropped.
+  REASON_STALE = 1;
+  // The integration could not read the device.
+  REASON_COMMUNICATION_FAILURE = 2;
+  // The variable has had no value yet.
+  REASON_NOT_INITIALIZED = 3;
+  // It is outside the limits of the variable.
+  REASON_OUT_OF_RANGE = 4;
+  // A person set it by hand.
+  REASON_SET_BY_HAND = 5;
+  // It was written, but its device did not take it.
+  REASON_WRITE_NOT_APPLIED = 6;
+  // The integration that gave the variable its values was deleted.
+  REASON_NO_SOURCE = 7;
+  // The clock of its source was too far from that of the server.
+  REASON_SOURCE_TIME_OUT_OF_RANGE = 8;
+  // The last reading was of another type, so the variable keeps the data it
+  // had.
+  REASON_WRONG_TYPE = 9;
+}
+
+// A variable, as a request names it.
+message VariableRef {
+  oneof variable {
+    uint64 id = 1;
+    // Its path, such as "/north/line1/temperature".
+    string path = 2;
+  }
+}
+
+// The value that a variable has now.
+message CurrentValue {
+  // The id of the variable, also when the request gave its path.
+  uint64 variable = 1;
+  // Left out when the variable has had none yet.
+  Value value = 2;
+  // The batch it came in.
+  uint64 seq = 3;
+}
+
+// What a request gives of one variable.
+message VariableResult {
+  oneof result {
+    CurrentValue current = 1;
+    // It does not exist, or the account may not view it.
+    Error error = 2;
+  }
+}
+
+// Reads the current value of some variables, once.
+message ReadValuesRequest {
+  // The variables, by id.
+  repeated uint64 ids = 1;
+  // More variables, by path.
+  repeated string paths = 2;
+}
+
+// The values asked for.
+message ReadValuesResponse {
+  // One for each variable, first those of `ids` and then those of `paths`, in
+  // the same order.
+  repeated VariableResult variables = 1;
+}
+
+// Writes some values, all of them or none.
+message WriteValuesRequest {
+  // A random number, never a counter: the server remembers it for 10 minutes for
+  // the whole account, and two programs that count from 1 would take each
+  // other's writes for their own.
+  //
+  // If the connection drops before the reply, the same write is sent again with
+  // the same number and is never done twice. The live channel needs it. On the
+  // request channel it may be left out, and then sending it again is another
+  // write.
+  optional fixed64 write_id = 1;
+  repeated NewValue values = 2;
+}
+
+// A value to write.
+message NewValue {
+  VariableRef variable = 1;
+  // It must be of the type of the variable, except that an integer is accepted
+  // for a float. There is no quality: a value that is written is good.
+  Data data = 2;
+  // When it was written. The time of the server when left out.
+  optional int64 source_time_us = 3;
+}
+
+// The write is stored.
+message WriteValuesResponse {
+  // The batch it is in.
+  uint64 seq = 1;
+  // Whether an earlier request with the same write_id had already done it, so
+  // this one wrote nothing.
+  bool already_stored = 2;
+}
+
+// What became of a written value at its device. It arrives after the reply, on
+// the connection that sent the write, and only for a variable that a driver
+// writes to a device.
+message WriteDelivered {
+  fixed64 write_id = 1;
+  uint64 variable = 2;
+  // Whether the device took it. When it did not, the variable is left as
+  // uncertain.
+  bool applied = 3;
+  // Why the device did not take it, as the driver explains it.
+  string failure = 4;
+}

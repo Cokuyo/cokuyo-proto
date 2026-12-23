@@ -1,0 +1,226 @@
+// The live channel: one WebSocket at /api/v1/live, in binary Protobuf only.
+//
+// Every message of the client is a ClientMessage and every message of the
+// server is a ServerMessage, one in each binary frame.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/error.proto";
+import "cokuyo/v1/namespace.proto";
+import "cokuyo/v1/publish.proto";
+import "cokuyo/v1/subscription.proto";
+import "cokuyo/v1/values.proto";
+
+// What a client sends.
+message ClientMessage {
+  oneof message {
+    // The first message of every connection, and only the first.
+    Hello hello = 1;
+    // Something asked, which gets one Reply.
+    Request request = 2;
+    // The answer to a Ping.
+    Pong pong = 3;
+    // Readings of a plant gateway or an External driver.
+    Publish publish = 4;
+  }
+}
+
+// What the server sends.
+message ServerMessage {
+  oneof message {
+    // The answer to Hello: the session is open.
+    Welcome welcome = 1;
+    // The answer to one request.
+    Reply reply = 2;
+    // Changes of the variables of a subscription.
+    Update update = 3;
+    // Changes of the tree of a subscription.
+    TreeUpdate tree_update = 4;
+    // Some changes of a subscription are lost.
+    Gap gap = 5;
+    // Whether a device took a value written on this connection.
+    WriteDelivered write_delivered = 6;
+    // The answer to a Publish that is stored.
+    Stored stored = 7;
+    // The answer to a Publish that is not.
+    NotStored not_stored = 8;
+    // Asks whether the client is still there.
+    Ping ping = 9;
+    // The server is about to close the connection.
+    Goodbye goodbye = 10;
+  }
+}
+
+// Opens the session.
+message Hello {
+  // The version of the protocol that the client speaks.
+  ProtocolVersion protocol = 1;
+  // What kind of client it is, for the audit trail.
+  ClientKind client = 2;
+  // The version of the client itself, such as "1.4.2".
+  string client_version = 3;
+  // Its access token. A browser leaves it out and uses its session cookie.
+  string access_token = 4;
+}
+
+// A version of the protocol. Within a major version, changes only add.
+message ProtocolVersion {
+  uint32 major = 1;
+  uint32 minor = 2;
+}
+
+// What a client is.
+enum ClientKind {
+  CLIENT_KIND_UNSPECIFIED = 0;
+  // The web app.
+  CLIENT_KIND_WEB = 1;
+  // The cokuyo command.
+  CLIENT_KIND_CLI = 2;
+  // A program that uses an SDK, External drivers included.
+  CLIENT_KIND_SDK = 3;
+  // A plant gateway.
+  CLIENT_KIND_GATEWAY = 4;
+}
+
+// The session is open. When it cannot be opened, the server sends Goodbye
+// instead.
+message Welcome {
+  // The version of the protocol that the server speaks.
+  ProtocolVersion protocol = 1;
+  // The version of the server.
+  string server_version = 2;
+  // The name of the tenant of the account.
+  string tenant_name = 3;
+  // The name of the account.
+  string account_name = 4;
+  // When the access token expires. A SessionRefresh before then keeps the
+  // connection open. Left out when the session has no such time.
+  optional int64 access_expires_us = 5;
+  // The latest batch stored in the tenant. Zero when there is none yet.
+  uint64 latest_seq = 6;
+  // What the connection may do.
+  ConnectionLimits limits = 7;
+  // The number of the last Publish that is stored, or 0 when there is none.
+  // Only for a plant gateway or an External driver. See Publish.
+  optional uint64 last_publish = 8;
+}
+
+// The limits of a connection.
+message ConnectionLimits {
+  // The largest message that either side may send, in bytes.
+  uint32 max_message_bytes = 1;
+  // How often the server sends a Ping. A client that receives nothing at all
+  // for three times this long takes the connection for dead.
+  uint32 ping_interval_ms = 2;
+  // The most variables that the connection may follow. Left out when there is
+  // no limit.
+  optional uint32 max_variables = 3;
+}
+
+// Something that the client asks.
+message Request {
+  // A number chosen by the client, which no other request of this connection
+  // that is still waiting has. Its Reply carries it too.
+  uint64 request_id = 1;
+  // The trace that the request belongs to, filled in by the SDKs.
+  TraceContext trace = 2;
+  oneof body {
+    // Gives the connection a new access token.
+    RefreshSessionRequest refresh_session = 10;
+    // Reads the current value of some variables, once.
+    ReadValuesRequest read_values = 11;
+    // Writes some values, all of them or none.
+    WriteValuesRequest write_values = 12;
+    // Follows some variables.
+    SubscribeRequest subscribe = 13;
+    // Follows more variables with a subscription in latest mode.
+    AddVariablesRequest add_variables = 14;
+    // Follows what is in some folders of the tree.
+    SubscribeTreeRequest subscribe_tree = 15;
+    // Ends a subscription, or stops following part of it.
+    UnsubscribeRequest unsubscribe = 16;
+    // Lists a folder of the tree, page by page.
+    BrowseRequest browse = 17;
+    // Gives the path and the definition of some variables.
+    DescribeVariablesRequest describe_variables = 18;
+    // Changes the tree, all of it or nothing.
+    EditNamespaceRequest edit_namespace = 19;
+  }
+}
+
+// The answer to one request.
+message Reply {
+  // The number of the request.
+  uint64 request_id = 1;
+  oneof result {
+    // It was not done.
+    Error error = 2;
+    RefreshSessionResponse refresh_session = 10;
+    ReadValuesResponse read_values = 11;
+    WriteValuesResponse write_values = 12;
+    SubscribeResponse subscribe = 13;
+    AddVariablesResponse add_variables = 14;
+    SubscribeTreeResponse subscribe_tree = 15;
+    UnsubscribeResponse unsubscribe = 16;
+    BrowseResponse browse = 17;
+    DescribeVariablesResponse describe_variables = 18;
+    EditNamespaceResponse edit_namespace = 19;
+  }
+}
+
+// The trace of a request, as in W3C Trace Context.
+message TraceContext {
+  string traceparent = 1;
+  string tracestate = 2;
+}
+
+// Gives the connection a new access token of the same account, before the one
+// it has expires.
+message RefreshSessionRequest {
+  string access_token = 1;
+}
+
+// The connection goes on with the new token.
+message RefreshSessionResponse {
+  // When the new token expires.
+  int64 access_expires_us = 1;
+}
+
+// Sent by the server at a fixed pace. It is a message, and not the ping of
+// WebSocket, because a browser hides that one from the page.
+message Ping {}
+
+// Sent by the client as soon as it receives a Ping. The server closes the
+// connection after two without an answer.
+message Pong {}
+
+// The last message of the server before it closes the connection. The close
+// code of the WebSocket is 4000 plus the number of the reason.
+message Goodbye {
+  GoodbyeReason reason = 1;
+  // The detail, when the reason is a refusal or a fault.
+  Error error = 2;
+}
+
+// Why the server closes a connection.
+enum GoodbyeReason {
+  GOODBYE_REASON_UNSPECIFIED = 0;
+  // The session could not be opened: the error says why.
+  GOODBYE_REASON_REFUSED = 1;
+  // The access token expired without a refresh.
+  GOODBYE_REASON_TOKEN_EXPIRED = 2;
+  // The session or its token was revoked. Connecting again needs a new login.
+  GOODBYE_REASON_REVOKED = 3;
+  // The permissions of the account changed. The client connects again and
+  // subscribes again.
+  GOODBYE_REASON_PERMISSIONS_CHANGED = 4;
+  // The client did not take what the server sent.
+  GOODBYE_REASON_TOO_SLOW = 5;
+  // The server is stopping. The client connects again at once.
+  GOODBYE_REASON_SHUTTING_DOWN = 6;
+  // The client sent something that is not a valid message.
+  GOODBYE_REASON_INVALID_MESSAGE = 7;
+  // The same plant gateway or External driver opened another connection.
+  GOODBYE_REASON_REPLACED = 8;
+}

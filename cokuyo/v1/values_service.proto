@@ -1,0 +1,15 @@
+// The `values` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/values.proto";
+
+// Reads and writes values once, for scripts without a WebSocket. The messages
+// are those of the live channel.
+service ValuesService {
+  // GET /api/v1/values?paths=/north/line1/temperature&ids=1001
+  rpc ReadValues(ReadValuesRequest) returns (ReadValuesResponse);
+  // POST /api/v1/values
+  rpc WriteValues(WriteValuesRequest) returns (WriteValuesResponse);
+}

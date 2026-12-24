@@ -38,17 +38,33 @@ service NamespaceService {
   }
 }
 
-// Applies a YAML to the tree, all of it or nothing.
+// Creates what a YAML has and the tree does not, and changes the rest to be as
+// it says. It is done whole or not at all.
+//
+// What has a `type` is a variable, and everything else is a folder. One name may
+// stand for many: `pump[1:50]` is 50 folders with the same inside, `[1:50:2]`
+// every other one, `[01:50]` those with two digits, and `motor[a,b,c]` three.
+//
+// An import removes nothing, and what the YAML does not say of a variable stays
+// as it is, so importing the same twice changes nothing the second time. A
+// property without a value, such as `unit:`, is taken away. The type of a
+// variable never changes. An alarm is known by its condition: another limit for
+// `high` is the same alarm, with its past.
+//
+// A YAML has up to 100,000 folders and variables, once its names are expanded,
+// and 32 MiB. When it is refused, the error has one item for each line that is
+// wrong.
 message ImportNamespaceRequest {
-  // The path of the folder that the YAML is about: the root when left out.
+  // The path of the folder that the YAML is about, which must exist: the root
+  // when left out.
   string folder = 1;
-  // One name may stand for many, such as `pump[1:50]`.
+  // The folders and variables.
   string yaml = 2;
 }
 
 // The import is stored.
 message ImportNamespaceResponse {
-  // The batch it is in.
+  // The batch it is in. When it changed nothing, the last one.
   uint64 seq = 1;
   // How many folders it created or changed.
   uint32 folders = 2;
@@ -56,14 +72,19 @@ message ImportNamespaceResponse {
   uint32 variables = 3;
 }
 
-// Gives part of the tree as YAML.
+// Gives part of the tree as YAML, in the format that ImportNamespace takes.
+//
+// It has only what the account may view, and nothing that the server creates,
+// such as `/$system`. Names are written one by one, without ranges. It leaves an
+// entry in the audit trail.
 message ExportNamespaceRequest {
   // The path of the folder to export, with everything inside it: the root when
   // left out.
   string folder = 1;
 }
 
-// The tree, in the format that ImportNamespace takes.
+// The tree as YAML.
 message ExportNamespaceResponse {
+  // The folders and variables.
   string yaml = 1;
 }

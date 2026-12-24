@@ -32,7 +32,8 @@ message Error {
 
 // What is wrong with one item of a request.
 message ItemError {
-  // The position of the item in the request, from 0.
+  // The position of the item in the request, from 0. Of an import, the line of
+  // the YAML, from 1.
   uint32 position = 1;
   Error error = 2;
 }

@@ -1,0 +1,102 @@
+// Roles: what an account may do, and where.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+// A role that the administrators of the tenant created.
+message Role {
+  // It never changes.
+  uint64 id = 1;
+  string name = 2;
+  Permissions permissions = 3;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 4;
+}
+
+// A role, as an account names it.
+message RoleRef {
+  oneof role {
+    // One that every tenant has.
+    BuiltInRole built_in = 1;
+    // One that its administrators created, by its id.
+    uint64 custom = 2;
+  }
+}
+
+// The roles that every tenant has. Nobody can change or remove them.
+enum BuiltInRole {
+  BUILT_IN_ROLE_UNSPECIFIED = 0;
+  // Views everything.
+  BUILT_IN_ROLE_VIEWER = 1;
+  // Views, writes, and acknowledges and shelves alarms everywhere.
+  BUILT_IN_ROLE_OPERATOR = 2;
+  // What an operator does, and edits variables, alarms, integrations and views.
+  BUILT_IN_ROLE_ENGINEER = 3;
+  // Everything in the tenant.
+  BUILT_IN_ROLE_TENANT_ADMINISTRATOR = 4;
+  // Reads the audit trail and nothing else.
+  BUILT_IN_ROLE_AUDITOR = 5;
+}
+
+// What is allowed. Nothing denies: what no rule allows is refused.
+message Permissions {
+  // On the namespace.
+  repeated Rule rules = 1;
+  // On the tenant as a whole.
+  repeated TenantAction tenant = 2;
+}
+
+// Some actions, and the part of the namespace where they are allowed.
+message Rule {
+  repeated FolderAction actions = 1;
+  oneof scope {
+    // All of it, also what is created later.
+    Everything everything = 2;
+    // Some folders, with everything inside them.
+    FolderList folders = 3;
+  }
+}
+
+// The whole namespace.
+message Everything {}
+
+// Some folders, by their ids, so that a rule follows a folder that is renamed or
+// moved.
+message FolderList {
+  repeated uint64 ids = 1;
+}
+
+// What can be allowed on the variables of a folder.
+enum FolderAction {
+  FOLDER_ACTION_UNSPECIFIED = 0;
+  // Read values and history, and browse the tree.
+  FOLDER_ACTION_VIEW = 1;
+  // Write values.
+  FOLDER_ACTION_WRITE = 2;
+  // Acknowledge alarms: say that somebody has seen them.
+  FOLDER_ACTION_ACKNOWLEDGE = 3;
+  // Shelve alarms: hide them for a while.
+  FOLDER_ACTION_SHELVE = 4;
+  // Create, edit, rename, move and remove folders and variables.
+  FOLDER_ACTION_EDIT_VARIABLES = 5;
+  // Create, edit and remove the alarms of the variables, and take them out of
+  // service.
+  FOLDER_ACTION_EDIT_ALARMS = 6;
+  // Create, edit and remove the integrations that write to the folder.
+  FOLDER_ACTION_EDIT_INTEGRATIONS = 7;
+}
+
+// What can be allowed on the tenant as a whole.
+enum TenantAction {
+  TENANT_ACTION_UNSPECIFIED = 0;
+  // Create and change views.
+  TENANT_ACTION_VIEWS = 1;
+  // Users, roles, screens, service accounts, tokens and single sign-on.
+  TENANT_ACTION_ACCOUNTS = 2;
+  // Add, replace and remove plant gateways.
+  TENANT_ACTION_GATEWAYS = 3;
+  // Settings, conversion profiles, export, backup and restore.
+  TENANT_ACTION_TENANT = 4;
+  // Read the audit trail.
+  TENANT_ACTION_AUDIT = 5;
+}

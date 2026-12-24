@@ -11,10 +11,11 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `alarm.proto` | How the alarms of a variable are defined. |
 | `publish.proto` | How plant gateways and External drivers send what they read. |
 | `error.proto` | The error that both channels share. |
-| `values_service.proto`, `namespace_service.proto` | The resources of the request channel. |
+| `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto` | The resources of the request channel. |
 
-Login, history, events, the list of active alarms and the rest of the
-administration are added as they are built.
+Single sign-on, screens, gateways, history, events, the list of active alarms and
+the rest of the administration are added as they are built.
 
 ## The live channel
 
@@ -47,9 +48,9 @@ REST under `/api/v1`. Each `rpc` has its method and its path in a comment.
 - What fails has an HTTP status and an `Error` as its body.
 - Lists come in pages: `page_size` and `cursor` in the request, `next_cursor` in
   the response, empty in the last page.
-- An object that people edit has a `revision`: the seq of its last change. An
-  edit carries the one it started from, and is refused with `CONFLICT` when
-  somebody else changed the object since.
+- An object that people edit has a `revision`: a number that is another one after
+  each change. An edit carries the one it started from, and is refused with
+  `CONFLICT` when somebody else changed the object since.
 
 ## Units
 

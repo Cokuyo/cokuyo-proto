@@ -7,6 +7,9 @@ modules:
 lint:
   use:
     - STANDARD
+  # Google's own files, which say what (google.api.http) means.
+  ignore:
+    - google
   # The codes of an error have no prefix: people read them in JSON.
   ignore_only:
     ENUM_VALUE_PREFIX:
@@ -18,5 +21,7 @@ breaking:
   # may be removed, renamed, renumbered or retyped. A breaking change goes in
   # a new major package, such as cokuyo.v2. CI checks it only from the tag
   # v1.0.0 on: until then, while version 1 is built, anything may change.
+  ignore:
+    - google
   use:
     - FILE

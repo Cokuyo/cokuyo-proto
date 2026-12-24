@@ -3,16 +3,39 @@ syntax = "proto3";
 
 package cokuyo.v1;
 
-// Imports and exports the tree as YAML.
+import "cokuyo/v1/namespace.proto";
+import "google/api/annotations.proto";
+
+// Reads and edits the tree, for scripts without a WebSocket, and imports and
+// exports it as YAML. The messages of the first three are those of the live
+// channel.
 service NamespaceService {
-  // POST /api/v1/namespace/import?folder=/north
-  //
+  rpc Browse(BrowseRequest) returns (BrowseResponse) {
+    option (google.api.http) = {get: "/api/v1/namespace"};
+  }
+  rpc DescribeVariables(DescribeVariablesRequest) returns (DescribeVariablesResponse) {
+    option (google.api.http) = {get: "/api/v1/namespace/variables"};
+  }
+  rpc EditNamespace(EditNamespaceRequest) returns (EditNamespaceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/namespace/edit"
+      body: "*"
+    };
+  }
   // The body is the YAML itself, as application/yaml.
-  rpc ImportNamespace(ImportNamespaceRequest) returns (ImportNamespaceResponse);
-  // GET /api/v1/namespace/export?folder=/north
-  //
+  rpc ImportNamespace(ImportNamespaceRequest) returns (ImportNamespaceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/namespace/import"
+      body: "yaml"
+    };
+  }
   // The body of the response is the YAML itself, as application/yaml.
-  rpc ExportNamespace(ExportNamespaceRequest) returns (ExportNamespaceResponse);
+  rpc ExportNamespace(ExportNamespaceRequest) returns (ExportNamespaceResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/namespace/export"
+      response_body: "yaml"
+    };
+  }
 }
 
 // Applies a YAML to the tree, all of it or nothing.

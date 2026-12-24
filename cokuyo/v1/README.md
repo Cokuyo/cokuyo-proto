@@ -39,12 +39,18 @@ What each mode of a subscription gives:
 
 ## The request channel
 
-REST under `/api/v1`. Each `rpc` has its method and its path in a comment.
+REST under `/api/v1`. Each `rpc` has its method and its path in the option
+`google.api.http`, which the server and the tools that write clients read. What
+it means is in `google/api/http.proto`, copied from
+[googleapis](https://github.com/googleapis/googleapis) as it is.
 
 - Bodies are Protobuf (`application/x-protobuf`) or JSON (`application/json`), in
   the standard JSON form of Protobuf. In it, 64-bit integers are texts: `"1001"`.
-- In a `GET`, the fields of the request go in the query, and a repeated one is
-  written several times.
+- The response is JSON, or Protobuf when the request asks for it with
+  `Accept: application/x-protobuf`.
+- In a `GET` or a `DELETE`, the fields of the request that are not in the path go
+  in the query. A repeated one is written several times, and one inside another
+  has a dot, such as `folder.path=/north`.
 - What fails has an HTTP status and an `Error` as its body.
 - Lists come in pages: `page_size` and `cursor` in the request, `next_cursor` in
   the response, empty in the last page.

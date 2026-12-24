@@ -8,6 +8,7 @@ code from it. It is open source under the MIT license.
 
 ```
 buf.yaml             buf configuration: one module, lint and breaking rules
+google/api/          how an rpc is made over HTTP; copied from googleapis, never edited
 cokuyo/v1/           package cokuyo.v1, the first major version; its README lists the files
 .github/workflows/   CI: buf lint, buf format and buf breaking
 ```

@@ -10,49 +10,86 @@ package cokuyo.v1;
 
 import "cokuyo/v1/account.proto";
 import "cokuyo/v1/role.proto";
+import "google/api/annotations.proto";
 
 // Manages the people of the tenant.
 service UsersService {
-  // GET /api/v1/users
-  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
-  // POST /api/v1/users
-  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
-  // PATCH /api/v1/users/{id}
-  //
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {get: "/api/v1/users"};
+  }
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/users"
+      body: "*"
+    };
+  }
   // IN_USE when the tenant would be left without an administrator.
-  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
-  // POST /api/v1/users/{id}/password
-  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/users/{id}"
+      body: "*"
+    };
+  }
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/users/{id}/password"
+      body: "*"
+    };
+  }
 }
 
 // Manages the roles that the tenant created.
 service RolesService {
-  // GET /api/v1/roles
-  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse);
-  // POST /api/v1/roles
-  rpc CreateRole(CreateRoleRequest) returns (CreateRoleResponse);
-  // PATCH /api/v1/roles/{id}
-  rpc UpdateRole(UpdateRoleRequest) returns (UpdateRoleResponse);
-  // DELETE /api/v1/roles/{id}
-  //
+  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse) {
+    option (google.api.http) = {get: "/api/v1/roles"};
+  }
+  rpc CreateRole(CreateRoleRequest) returns (CreateRoleResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/roles"
+      body: "*"
+    };
+  }
+  rpc UpdateRole(UpdateRoleRequest) returns (UpdateRoleResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/roles/{id}"
+      body: "*"
+    };
+  }
   // IN_USE while an account has it.
-  rpc DeleteRole(DeleteRoleRequest) returns (DeleteRoleResponse);
+  rpc DeleteRole(DeleteRoleRequest) returns (DeleteRoleResponse) {
+    option (google.api.http) = {delete: "/api/v1/roles/{id}"};
+  }
 }
 
 // Manages the accounts of programs and their tokens.
 service ServiceAccountsService {
-  // GET /api/v1/service-accounts
-  rpc ListServiceAccounts(ListServiceAccountsRequest) returns (ListServiceAccountsResponse);
-  // POST /api/v1/service-accounts
-  rpc CreateServiceAccount(CreateServiceAccountRequest) returns (CreateServiceAccountResponse);
-  // PATCH /api/v1/service-accounts/{id}
-  rpc UpdateServiceAccount(UpdateServiceAccountRequest) returns (UpdateServiceAccountResponse);
-  // GET /api/v1/tokens?account=12
-  rpc ListServiceTokens(ListServiceTokensRequest) returns (ListServiceTokensResponse);
-  // POST /api/v1/tokens
-  rpc CreateServiceToken(CreateServiceTokenRequest) returns (CreateServiceTokenResponse);
-  // DELETE /api/v1/tokens/{id}
-  rpc DeleteServiceToken(DeleteServiceTokenRequest) returns (DeleteServiceTokenResponse);
+  rpc ListServiceAccounts(ListServiceAccountsRequest) returns (ListServiceAccountsResponse) {
+    option (google.api.http) = {get: "/api/v1/service-accounts"};
+  }
+  rpc CreateServiceAccount(CreateServiceAccountRequest) returns (CreateServiceAccountResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/service-accounts"
+      body: "*"
+    };
+  }
+  rpc UpdateServiceAccount(UpdateServiceAccountRequest) returns (UpdateServiceAccountResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/service-accounts/{id}"
+      body: "*"
+    };
+  }
+  rpc ListServiceTokens(ListServiceTokensRequest) returns (ListServiceTokensResponse) {
+    option (google.api.http) = {get: "/api/v1/tokens"};
+  }
+  rpc CreateServiceToken(CreateServiceTokenRequest) returns (CreateServiceTokenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tokens"
+      body: "*"
+    };
+  }
+  rpc DeleteServiceToken(DeleteServiceTokenRequest) returns (DeleteServiceTokenResponse) {
+    option (google.api.http) = {delete: "/api/v1/tokens/{id}"};
+  }
 }
 
 // Asks for the users, also those that are not active.

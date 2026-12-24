@@ -41,9 +41,9 @@ message Every {
   optional uint64 after_seq = 1;
 }
 
-// Only what people and programs write, in order and never merged, for a plant
-// gateway or an External driver that takes it to a device. It answers each one
-// with a WriteResult.
+// Only new values to take to a device, whoever gave them, stored, in order and
+// never merged. It is for a plant gateway or an External driver, which decides
+// which ones reach the device and answers each one with a WriteResult.
 message Commands {}
 
 // The subscription is open for the variables without an error.

@@ -1,0 +1,214 @@
+// The `plugins`, `integrations` and `profiles` resources of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/integration.proto";
+import "google/api/annotations.proto";
+
+// Manages the integrations of the tenant, which connect its variables to devices
+// and other systems.
+//
+// An integration can be seen, changed and removed by whoever has the permission
+// EditIntegrations in the folder of every variable that it gives or takes to its
+// device. To save one, they also need Write in those folders, and EditVariables
+// where new variables are created: nobody gives an integration more than they may
+// do themselves.
+service IntegrationsService {
+  // Any account can ask for them.
+  rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse) {
+    option (google.api.http) = {get: "/api/v1/plugins"};
+  }
+  rpc ListIntegrations(ListIntegrationsRequest) returns (ListIntegrationsResponse) {
+    option (google.api.http) = {get: "/api/v1/integrations"};
+  }
+  rpc GetIntegration(GetIntegrationRequest) returns (GetIntegrationResponse) {
+    option (google.api.http) = {get: "/api/v1/integrations/{id}"};
+  }
+  // INVALID_REQUEST when its settings are wrong. The field `items` of the error
+  // then has the points that are, each with the column.
+  rpc CreateIntegration(CreateIntegrationRequest) returns (CreateIntegrationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/integrations"
+      body: "*"
+    };
+  }
+  // The same errors as to create one.
+  rpc UpdateIntegration(UpdateIntegrationRequest) returns (UpdateIntegrationResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/integrations/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteIntegration(DeleteIntegrationRequest) returns (DeleteIntegrationResponse) {
+    option (google.api.http) = {delete: "/api/v1/integrations/{id}"};
+  }
+}
+
+// Manages the conversion profiles of the tenant. To change them one needs the
+// permission Tenant, and any account can read them.
+service ProfilesService {
+  rpc ListProfiles(ListProfilesRequest) returns (ListProfilesResponse) {
+    option (google.api.http) = {get: "/api/v1/profiles"};
+  }
+  // INVALID_REQUEST when a step is wrong. The field `items` of the error then has
+  // the steps that are, each with the setting.
+  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/profiles"
+      body: "*"
+    };
+  }
+  // INVALID_REQUEST also when an integration that uses it could not go on. Those
+  // that use it start again.
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/profiles/{id}"
+      body: "*"
+    };
+  }
+  // IN_USE while an integration uses it.
+  rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse) {
+    option (google.api.http) = {delete: "/api/v1/profiles/{id}"};
+  }
+}
+
+// Asks for the plugins that this server has.
+message ListPluginsRequest {}
+
+// The plugins of this server.
+message ListPluginsResponse {
+  // Those that an integration can use.
+  repeated Plugin drivers = 1;
+  // Those that a step of a conversion profile can use.
+  repeated Plugin conversions = 2;
+}
+
+// Asks for the integrations that the account may change.
+message ListIntegrationsRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of integrations, without their points and their messages.
+message ListIntegrationsResponse {
+  repeated Integration integrations = 1;
+  string next_cursor = 2;
+}
+
+// Asks for one integration.
+message GetIntegrationRequest {
+  uint64 id = 1;
+}
+
+// The integration, with everything.
+message GetIntegrationResponse {
+  Integration integration = 1;
+}
+
+// Creates an integration and the variables of its points that do not exist, all
+// of it or nothing. It starts at once, unless it is disabled.
+message CreateIntegrationRequest {
+  string name = 1;
+  // The id of its plugin. It never changes.
+  string plugin = 2;
+  // Whether it runs. It does when this is left out.
+  optional bool enabled = 3;
+  // The settings of its plugin, except the secrets.
+  repeated FieldValue settings = 4;
+  // Its secrets.
+  repeated SecretValue secrets = 5;
+  WritePace pace = 6;
+  repeated NewPoint points = 7;
+}
+
+// The integration is created.
+message CreateIntegrationResponse {
+  Integration integration = 1;
+}
+
+// Changes an integration. What is left out stays. It starts again with the
+// changes, and the variables that are no longer in its table become bad.
+message UpdateIntegrationRequest {
+  uint64 id = 1;
+  // The revision of the integration that the edit started from. Left out, it is
+  // not checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional bool enabled = 4;
+  // All its settings from now on, except the secrets.
+  FieldValues settings = 5;
+  // Only the secrets that change.
+  repeated SecretValue secrets = 6;
+  WritePace pace = 7;
+  // Its whole table of points from now on.
+  NewPoints points = 8;
+}
+
+// The integration is changed.
+message UpdateIntegrationResponse {
+  Integration integration = 1;
+}
+
+// Stops and removes an integration. Its variables stay, with their history and
+// their last value, which becomes bad.
+message DeleteIntegrationRequest {
+  uint64 id = 1;
+  // The revision of the integration that was seen. Left out, it is not checked
+  // whether somebody else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The integration is removed.
+message DeleteIntegrationResponse {}
+
+// Asks for the conversion profiles.
+message ListProfilesRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of conversion profiles.
+message ListProfilesResponse {
+  repeated ConversionProfile profiles = 1;
+  string next_cursor = 2;
+}
+
+// Creates a conversion profile.
+message CreateProfileRequest {
+  string name = 1;
+  // In the order in which a raw value goes through them.
+  repeated ConversionStep steps = 2;
+}
+
+// The profile is created.
+message CreateProfileResponse {
+  ConversionProfile profile = 1;
+}
+
+// Changes a conversion profile. What is left out stays.
+message UpdateProfileRequest {
+  uint64 id = 1;
+  // The revision of the profile that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  // All its steps from now on.
+  ConversionSteps steps = 4;
+}
+
+// The profile is changed.
+message UpdateProfileResponse {
+  ConversionProfile profile = 1;
+}
+
+// Removes a conversion profile.
+message DeleteProfileRequest {
+  uint64 id = 1;
+  // The revision of the profile that was seen. Left out, it is not checked
+  // whether somebody else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The profile is removed.
+message DeleteProfileResponse {}

@@ -12,7 +12,8 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `publish.proto` | How plant gateways and External drivers send what they read. |
 | `error.proto` | The error that both channels share. |
 | `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto` | The resources of the request channel. |
+| `integration.proto` | Integrations, conversion profiles and the plugins that they use. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto` | The resources of the request channel. |
 
 Single sign-on, screens, gateways, history, events, the list of active alarms and
 the rest of the administration are added as they are built.
@@ -35,7 +36,7 @@ What each mode of a subscription gives:
 | --- | --- | --- |
 | `Latest` | The last value of each variable, at most every 100 ms or the interval chosen | Screens |
 | `Every` | Every stored change, in order, from a past batch if asked | Programs that count or copy |
-| `Commands` | Only what people and programs write, never merged | What takes writes to a device |
+| `Commands` | Only new values to take to a device, whoever gave them, never merged | What takes values to a device |
 
 ## The request channel
 

@@ -61,6 +61,11 @@ enum Reason {
   // The last reading was of another type, so the variable keeps the data it
   // had.
   REASON_WRONG_TYPE = 9;
+  // The driver that handles the variable has no connection to its device, or an
+  // External driver has no program.
+  REASON_DRIVER_DISCONNECTED = 10;
+  // The integration that handles the variable was disabled.
+  REASON_INTEGRATION_DISABLED = 11;
 }
 
 // A variable, as a request names it.

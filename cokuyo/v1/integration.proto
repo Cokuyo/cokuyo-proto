@@ -1,0 +1,299 @@
+// What an integration and a conversion profile are, and the plugins that they
+// use.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/values.proto";
+
+// A plugin that this server has: a kind of driver, or a kind of step of the
+// conversion profiles.
+message Plugin {
+  // The name that an integration or a step gives, such as "raspberry-pi-pins".
+  string id = 1;
+  // Its name, for people.
+  string name = 2;
+  // What it does, for people.
+  string description = 3;
+  // Its settings. It says all that is needed to show them, so a client does not
+  // have to know which plugins a server has.
+  repeated FormField settings = 4;
+  // Its own columns in the table of points. A conversion has none.
+  repeated FormField columns = 5;
+  // Why it cannot be used in this server, such as on another operating system.
+  // Left out when it can.
+  optional string unavailable = 6;
+}
+
+// One field of the settings of a plugin.
+message FormField {
+  // The name that a FieldValue gives.
+  string key = 1;
+  // Its name, for people.
+  string label = 2;
+  // What it does, for people.
+  string help = 3;
+  // What it holds.
+  oneof kind {
+    TextField text = 4;
+    NumberField number = 5;
+    ToggleField toggle = 6;
+    SelectField select = 7;
+    SecretField secret = 8;
+  }
+  // Whether it must be given when it is shown and has no default.
+  bool required = 9;
+  // Its value when none is given. Left out when there is none.
+  FieldValue default_value = 10;
+  // When it is shown. Left out when it always is.
+  FieldCondition shown_if = 11;
+}
+
+// A text.
+message TextField {}
+
+// A number.
+message NumberField {
+  optional double min = 1;
+  optional double max = 2;
+  // Whether it has no decimals.
+  bool whole = 3;
+}
+
+// Yes or no.
+message ToggleField {}
+
+// One of some choices.
+message SelectField {
+  repeated SelectChoice choices = 1;
+}
+
+// One of the choices of a field.
+message SelectChoice {
+  // The text that a FieldValue gives.
+  string value = 1;
+  // Its name, for people.
+  string label = 2;
+}
+
+// A text that is stored encrypted and never given back, such as a password. It
+// is given as a SecretValue and not as a FieldValue.
+message SecretField {}
+
+// A field is shown only when another one has one of these values.
+message FieldCondition {
+  // The key of the other field, which is a select of the same form.
+  string field = 1;
+  repeated string values = 2;
+}
+
+// The value of a field, other than a secret.
+message FieldValue {
+  // The key of the field.
+  string key = 1;
+  oneof value {
+    // Of a text or a select.
+    string text = 2;
+    double number = 3;
+    bool toggle = 4;
+  }
+}
+
+// A secret to store.
+message SecretValue {
+  // The key of the field.
+  string key = 1;
+  // The secret. Left out, the one that is stored is removed.
+  optional string value = 2;
+}
+
+// Some values of a form, all of them.
+message FieldValues {
+  repeated FieldValue values = 1;
+}
+
+// An integration: a driver of this server at work.
+message Integration {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other integration has. Its status is in the variables of
+  // the folder with this name in /$system/integrations.
+  string name = 3;
+  // The id of its plugin. Empty when a later release stored the integration and
+  // this one cannot read it: then its status says so, and it has no settings.
+  string plugin = 4;
+  // Whether it runs. The variables of one that does not are bad, and can be
+  // written as any other.
+  bool enabled = 5;
+  // The settings of its plugin that were given. The rest have their default.
+  repeated FieldValue settings = 6;
+  // The keys of the secrets that it has.
+  repeated string secrets = 7;
+  // How fast it writes to its device.
+  WritePace pace = 8;
+  // How many points it has.
+  uint32 point_count = 9;
+  // Its table of points. Empty in a list of integrations.
+  repeated IntegrationPoint points = 10;
+  // Whether it gives values to some variable.
+  bool reads = 11;
+  // Whether it takes the values of some variable to its device.
+  bool writes = 12;
+  IntegrationStatus status = 13;
+}
+
+// How fast an integration writes to its device. It always sends one write at a
+// time.
+message WritePace {
+  // The most writes in a second. Left out, only the device limits them.
+  optional double max_per_second = 1;
+  // How long a write may wait for its turn. One that waits longer is not sent,
+  // since a late order could be dangerous. 5000 when it is 0, and at most 60000.
+  uint32 expiry_ms = 2;
+}
+
+// One row of the table of points of an integration.
+message IntegrationPoint {
+  // Its variable.
+  uint64 variable = 1;
+  // The path of the variable.
+  string path = 2;
+  // Its conversion profile. Left out when it has none.
+  optional uint64 conversion_profile = 3;
+  // What reaches the device when more values arrive than fit.
+  WriteMode write_mode = 4;
+  // The columns of the plugin that were given. The rest have their default.
+  repeated FieldValue columns = 5;
+  // Which way its values go. The plugin says it, from its columns.
+  PointDirection direction = 6;
+}
+
+// One row of the table of points, to store.
+message NewPoint {
+  // Its variable. When there is none with this path, it is created with the type
+  // that the point gives, and also the folders that lead to it.
+  VariableRef variable = 1;
+  // Its conversion profile, if it has one.
+  optional uint64 conversion_profile = 2;
+  // What reaches the device when more values arrive than fit.
+  WriteMode write_mode = 3;
+  // The columns of the plugin.
+  repeated FieldValue columns = 4;
+}
+
+// A whole table of points.
+message NewPoints {
+  repeated NewPoint points = 1;
+}
+
+// What reaches a device when more values arrive than fit. The log and the history
+// keep all of them.
+enum WriteMode {
+  // The one of the type of the variable: LATEST for a float, and ALL for the
+  // rest.
+  WRITE_MODE_UNSPECIFIED = 0;
+  // Only the newest value, such as for the opening of a valve.
+  WRITE_MODE_LATEST = 1;
+  // Every value, in order, such as for a start and a stop.
+  WRITE_MODE_ALL = 2;
+}
+
+// Which way the values of a point go.
+enum PointDirection {
+  // Its integration cannot be used in this server, so it is not known.
+  POINT_DIRECTION_UNSPECIFIED = 0;
+  // From the device to the variable.
+  POINT_DIRECTION_FROM_DEVICE = 1;
+  // From the variable to the device, which does not say what it has.
+  POINT_DIRECTION_TO_DEVICE = 2;
+  // Both: it is written, and read back.
+  POINT_DIRECTION_BOTH = 3;
+}
+
+// How an integration is.
+message IntegrationStatus {
+  IntegrationState state = 1;
+  // Since when.
+  int64 since_us = 2;
+  // The failure that stopped it. Left out when it works.
+  optional string error = 3;
+  // How many times it failed since the server started.
+  uint64 error_count = 4;
+  // The points that fail. Empty in a list of integrations.
+  repeated FailingPoint failing = 5;
+  // The last things that happened to it since the server started, from the
+  // oldest. Empty in a list of integrations.
+  repeated IntegrationMessage messages = 6;
+}
+
+// The states of an integration.
+enum IntegrationState {
+  INTEGRATION_STATE_UNSPECIFIED = 0;
+  // Somebody turned it off.
+  INTEGRATION_STATE_DISABLED = 1;
+  // It is opening its connection.
+  INTEGRATION_STATE_STARTING = 2;
+  // It works.
+  INTEGRATION_STATE_RUNNING = 3;
+  // It works, but some points fail.
+  INTEGRATION_STATE_DEGRADED = 4;
+  // A failure stopped it. It is tried again by itself.
+  INTEGRATION_STATE_ERROR = 5;
+}
+
+// A point that fails while the rest works.
+message FailingPoint {
+  // Its position in the table, from 0.
+  uint32 position = 1;
+  string error = 2;
+}
+
+// Something that happened to an integration, for people.
+message IntegrationMessage {
+  // When it happened, the last time.
+  int64 time_us = 1;
+  MessageLevel level = 2;
+  string text = 3;
+  // How many times in a row it happened.
+  uint32 times = 4;
+}
+
+// How serious a message is.
+enum MessageLevel {
+  MESSAGE_LEVEL_UNSPECIFIED = 0;
+  // Nothing is wrong.
+  MESSAGE_LEVEL_INFO = 1;
+  // A part of it does not work.
+  MESSAGE_LEVEL_WARNING = 2;
+  // All of it does not work.
+  MESSAGE_LEVEL_ERROR = 3;
+}
+
+// How the raw values of a device become the values of variables, and back.
+message ConversionProfile {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other profile has.
+  string name = 3;
+  // In the order in which a raw value goes through them.
+  repeated ConversionStep steps = 4;
+  // Why its steps cannot be read, such as when a later release stored them. Left
+  // out when they can.
+  optional string error = 6;
+  // How many integrations use it.
+  uint32 used_by = 5;
+}
+
+// One step of a conversion profile.
+message ConversionStep {
+  // The id of its plugin, such as "linear-scale".
+  string plugin = 1;
+  repeated FieldValue settings = 2;
+}
+
+// All the steps of a conversion profile.
+message ConversionSteps {
+  repeated ConversionStep steps = 1;
+}

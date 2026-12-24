@@ -1,0 +1,80 @@
+// The `tenant` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "google/api/annotations.proto";
+
+// Reads and changes the settings that apply to the whole tenant, such as how
+// long a session lasts.
+//
+// All of it needs the permission Tenant.
+service TenantService {
+  rpc GetTenantSettings(GetTenantSettingsRequest) returns (GetTenantSettingsResponse) {
+    option (google.api.http) = {get: "/api/v1/tenant/settings"};
+  }
+  // INVALID_REQUEST, with the setting that is wrong, when a value cannot be used.
+  rpc UpdateTenantSettings(UpdateTenantSettingsRequest) returns (UpdateTenantSettingsResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/tenant/settings/{group}"
+      body: "*"
+    };
+  }
+}
+
+// Asks for every setting.
+message GetTenantSettingsRequest {}
+
+// Every setting, by group.
+message GetTenantSettingsResponse {
+  repeated TenantSettingsGroup groups = 1;
+}
+
+// Changes some settings of one group, all of them or none. They count at once.
+// The settings that are not in it stay as they are.
+message UpdateTenantSettingsRequest {
+  // The name of the group, such as "access".
+  string group = 1;
+  // Each setting at most once.
+  repeated TenantSettingChange changes = 2;
+}
+
+// The settings are changed.
+message UpdateTenantSettingsResponse {
+  // The group as it is now.
+  TenantSettingsGroup group = 1;
+}
+
+// Settings about the same thing.
+message TenantSettingsGroup {
+  // Its name, such as "access".
+  string name = 1;
+  repeated TenantSetting settings = 2;
+}
+
+// One setting. It says all that is needed to show it, so a client does not have
+// to know which settings a server has.
+message TenantSetting {
+  // Its name in the group, such as "session_idle".
+  string key = 1;
+  // The value in use, always as text, such as "12h", "20" or "Planta Norte". Left
+  // out when it was never given and has no default.
+  optional string value = 2;
+  // The value that it has when nobody changes it. Left out when there is none, so
+  // one must be given.
+  optional string default_value = 3;
+  // Whether an administrator chose the value. If not, it is the default, which
+  // another release of the server may change.
+  bool changed = 4;
+  // What it does, for whoever changes it.
+  string description = 5;
+}
+
+// Another value for a setting.
+message TenantSettingChange {
+  // Its name in the group, such as "session_idle".
+  string key = 1;
+  // The new value, written as in TenantSetting. Left out, the setting goes back to
+  // its default.
+  optional string value = 2;
+}

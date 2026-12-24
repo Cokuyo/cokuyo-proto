@@ -1,0 +1,119 @@
+// The `auth` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/live.proto";
+import "cokuyo/v1/role.proto";
+
+// Logs in and out.
+//
+// A client other than the web app sends its access token in every other request,
+// as `Authorization: Bearer <token>`. The web app has a session cookie instead,
+// that its code cannot read.
+service AuthService {
+  // POST /api/v1/auth/login
+  //
+  // UNAUTHENTICATED does not say whether the email or the password is wrong.
+  // After several failures it is RATE_LIMITED, with the time to wait.
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // POST /api/v1/auth/service-login
+  rpc LoginService(LoginServiceRequest) returns (LoginServiceResponse);
+  // POST /api/v1/auth/refresh
+  rpc RefreshLogin(RefreshLoginRequest) returns (RefreshLoginResponse);
+  // POST /api/v1/auth/logout
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // POST /api/v1/auth/password
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+  // GET /api/v1/auth/me
+  rpc GetCurrentAccount(GetCurrentAccountRequest) returns (GetCurrentAccountResponse);
+}
+
+// Logs a person in.
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+  // What kind of client it is, for the audit trail. The web app gets a session
+  // cookie, and any other a pair of tokens. Left out when the API is called
+  // directly.
+  ClientKind client = 3;
+}
+
+// The person is logged in.
+message LoginResponse {
+  Session session = 1;
+}
+
+// Logs a program in.
+message LoginServiceRequest {
+  // The token of its service account.
+  string token = 1;
+  // What kind of client it is, for the audit trail.
+  ClientKind client = 2;
+}
+
+// The program is logged in. It has no refresh token: it logs in again.
+message LoginServiceResponse {
+  Session session = 1;
+}
+
+// Changes a refresh token for a new pair.
+message RefreshLoginRequest {
+  // It works only once.
+  string refresh_token = 1;
+}
+
+// The new pair.
+message RefreshLoginResponse {
+  Session session = 1;
+}
+
+// Ends the login of whoever asks: its access token and its refresh token.
+message LogoutRequest {}
+
+// The login has ended.
+message LogoutResponse {}
+
+// Changes the password of whoever asks. It ends all their sessions and gives
+// them another.
+message ChangePasswordRequest {
+  string old_password = 1;
+  string password = 2;
+}
+
+// The password is changed.
+message ChangePasswordResponse {
+  Session session = 1;
+}
+
+// What a client keeps after logging in.
+message Session {
+  // The access token. Left out for the web app, which gets a cookie.
+  string access_token = 1;
+  // When the access token or the cookie ends. Use prolongs the cookie.
+  int64 expires_us = 2;
+  // What gives the next access token. Left out for the web app and for service
+  // accounts.
+  string refresh_token = 3;
+  // Whether an administrator chose the password: until it is changed, nothing
+  // else is allowed.
+  bool must_change_password = 4;
+}
+
+// Asks who is logged in.
+message GetCurrentAccountRequest {}
+
+// Who is logged in, and what they may do.
+message GetCurrentAccountResponse {
+  // The name of the tenant.
+  string tenant_name = 1;
+  // The id of the account.
+  uint64 account = 2;
+  // The name of the account.
+  string name = 3;
+  // What all its roles allow together, so that a client can hide the rest. The
+  // server checks every request anyway.
+  Permissions permissions = 4;
+  // Whether the password must be changed before anything else.
+  bool must_change_password = 5;
+}

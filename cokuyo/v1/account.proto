@@ -1,0 +1,57 @@
+// Accounts: the people and the programs that log in to a tenant.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/role.proto";
+
+// A person.
+message User {
+  // It never changes, and no other account of the tenant ever has it.
+  uint64 id = 1;
+  string name = 2;
+  // What they log in with, in lowercase.
+  string email = 3;
+  // They may do everything that any of these allows.
+  repeated RoleRef roles = 4;
+  // Whether they can log in. An account is never removed, so that the audit
+  // trail always says who did what.
+  bool active = 5;
+  int64 created_us = 6;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 7;
+}
+
+// A program.
+message ServiceAccount {
+  // It never changes, and no other account of the tenant ever has it.
+  uint64 id = 1;
+  string name = 2;
+  // The user who answers for it.
+  uint64 owner = 3;
+  // The user who created it. Left out when it was created on the machine of the
+  // server.
+  optional uint64 created_by = 4;
+  // It may do everything that any of these allows.
+  repeated RoleRef roles = 5;
+  // Whether it can log in.
+  bool active = 6;
+  int64 created_us = 7;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 8;
+}
+
+// A token of a service account, without the token itself.
+message ServiceToken {
+  uint64 id = 1;
+  // The service account.
+  uint64 account = 2;
+  int64 created_us = 3;
+  // When it stops working. Left out when it works until it is removed.
+  optional int64 expires_us = 4;
+}
+
+// All the roles of an account.
+message RoleList {
+  repeated RoleRef roles = 1;
+}

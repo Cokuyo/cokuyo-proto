@@ -12,7 +12,7 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `publish.proto` | How plant gateways and External drivers send what they read. |
 | `error.proto` | The error that both channels share. |
 | `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto` | The resources of the request channel. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto` | The resources of the request channel. |
 
 Single sign-on, screens, gateways, history, events, the list of active alarms and
 the rest of the administration are added as they are built.

@@ -54,10 +54,11 @@ message QualityChange {
   Reason reason = 3;
 }
 
-// What became of a write that arrived in commands mode.
+// What became of a value that arrived in commands mode.
 message WriteResult {
-  // The number of the write, as it arrived in its Change.
-  fixed64 write_id = 1;
+  // The number of the write, as it arrived in its Change. Left out when that had
+  // none, because another integration gave the value.
+  optional fixed64 write_id = 1;
   // The batch it arrived in.
   uint64 seq = 2;
   // When the device took it or refused it.

@@ -78,4 +78,8 @@ enum ErrorCode {
   IN_USE = 14;
   // 409. Somebody else changed it after the client read it.
   CONFLICT = 15;
+  // 409. The write needs a driver that has no connection to its device, or an
+  // External driver without a program. It is never sent again on its own, as with
+  // GATEWAY_OFFLINE.
+  DRIVER_OFFLINE = 16;
 }

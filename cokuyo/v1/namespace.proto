@@ -115,6 +115,9 @@ message BrowseRequest {
 }
 
 // A page of a folder: first its folders and then its variables, both by name.
+//
+// An account that may view only some folders sees in the ones that lead to them
+// just the names of the folders on the way.
 message BrowseResponse {
   repeated Folder folders = 1;
   repeated Variable variables = 2;

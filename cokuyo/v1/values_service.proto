@@ -4,12 +4,18 @@ syntax = "proto3";
 package cokuyo.v1;
 
 import "cokuyo/v1/values.proto";
+import "google/api/annotations.proto";
 
 // Reads and writes values once, for scripts without a WebSocket. The messages
 // are those of the live channel.
 service ValuesService {
-  // GET /api/v1/values?paths=/north/line1/temperature&ids=1001
-  rpc ReadValues(ReadValuesRequest) returns (ReadValuesResponse);
-  // POST /api/v1/values
-  rpc WriteValues(WriteValuesRequest) returns (WriteValuesResponse);
+  rpc ReadValues(ReadValuesRequest) returns (ReadValuesResponse) {
+    option (google.api.http) = {get: "/api/v1/values"};
+  }
+  rpc WriteValues(WriteValuesRequest) returns (WriteValuesResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/values"
+      body: "*"
+    };
+  }
 }

@@ -223,4 +223,7 @@ enum GoodbyeReason {
   GOODBYE_REASON_INVALID_MESSAGE = 7;
   // The same plant gateway or External driver opened another connection.
   GOODBYE_REASON_REPLACED = 8;
+  // The tenant cannot work for now, such as while it starts or when its disk
+  // does not answer. The client connects again after a while.
+  GOODBYE_REASON_UNAVAILABLE = 9;
 }

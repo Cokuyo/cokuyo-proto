@@ -66,6 +66,8 @@ enum Reason {
   REASON_DRIVER_DISCONNECTED = 10;
   // The integration that handles the variable was disabled.
   REASON_INTEGRATION_DISABLED = 11;
+  // The transform that computes the variable failed.
+  REASON_COMPUTATION_FAILED = 12;
 }
 
 // A variable, as a request names it.

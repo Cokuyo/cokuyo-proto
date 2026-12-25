@@ -7,13 +7,13 @@ import "cokuyo/v1/integration.proto";
 import "google/api/annotations.proto";
 
 // Manages the integrations of the tenant, which connect its variables to devices
-// and other systems.
+// and other systems, or compute some from others.
 //
 // An integration can be seen, changed and removed by whoever has the permission
 // EditIntegrations in the folder of every variable that it gives or takes to its
-// device. To save one, they also need Write in those folders, and EditVariables
-// where new variables are created: nobody gives an integration more than they may
-// do themselves.
+// device, and View in those of the inputs of a transform. To save one, they also
+// need Write where it gives or takes values, and EditVariables where new variables
+// are created: nobody gives an integration more than they may do themselves.
 service IntegrationsService {
   // Any account can ask for them.
   rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse) {
@@ -25,8 +25,9 @@ service IntegrationsService {
   rpc GetIntegration(GetIntegrationRequest) returns (GetIntegrationResponse) {
     option (google.api.http) = {get: "/api/v1/integrations/{id}"};
   }
-  // INVALID_REQUEST when its settings are wrong. The field `items` of the error
-  // then has the points that are, each with the column.
+  // INVALID_REQUEST when its settings are wrong, also when a transform would
+  // compute from its own results through others, and never end. The field `items`
+  // of the error then has the points that are wrong, each with the column.
   rpc CreateIntegration(CreateIntegrationRequest) returns (CreateIntegrationResponse) {
     option (google.api.http) = {
       post: "/api/v1/integrations"
@@ -42,6 +43,12 @@ service IntegrationsService {
   }
   rpc DeleteIntegration(DeleteIntegrationRequest) returns (DeleteIntegrationResponse) {
     option (google.api.http) = {delete: "/api/v1/integrations/{id}"};
+  }
+  // Makes a transform forget all that it remembers, such as the total of a
+  // totalizer, and start again with what its inputs have now. INVALID_REQUEST for
+  // a driver, which remembers nothing.
+  rpc ResetIntegrationMemory(ResetIntegrationMemoryRequest) returns (ResetIntegrationMemoryResponse) {
+    option (google.api.http) = {post: "/api/v1/integrations/{id}/reset-memory"};
   }
 }
 
@@ -78,10 +85,12 @@ message ListPluginsRequest {}
 
 // The plugins of this server.
 message ListPluginsResponse {
-  // Those that an integration can use.
+  // Those that an integration can use to talk to a device.
   repeated Plugin drivers = 1;
   // Those that a step of a conversion profile can use.
   repeated Plugin conversions = 2;
+  // Those that an integration can use to compute variables from others.
+  repeated Plugin transforms = 3;
 }
 
 // Asks for the integrations that the account may change.
@@ -161,6 +170,14 @@ message DeleteIntegrationRequest {
 
 // The integration is removed.
 message DeleteIntegrationResponse {}
+
+// Makes a transform start again.
+message ResetIntegrationMemoryRequest {
+  uint64 id = 1;
+}
+
+// The transform remembers nothing of before.
+message ResetIntegrationMemoryResponse {}
 
 // Asks for the conversion profiles.
 message ListProfilesRequest {

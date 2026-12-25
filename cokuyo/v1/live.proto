@@ -6,6 +6,7 @@ syntax = "proto3";
 
 package cokuyo.v1;
 
+import "cokuyo/v1/active_alarms.proto";
 import "cokuyo/v1/error.proto";
 import "cokuyo/v1/namespace.proto";
 import "cokuyo/v1/publish.proto";
@@ -49,6 +50,8 @@ message ServerMessage {
     Ping ping = 9;
     // The server is about to close the connection.
     Goodbye goodbye = 10;
+    // Changes of the alarms of a subscription.
+    AlarmUpdate alarm_update = 11;
   }
 }
 
@@ -146,6 +149,10 @@ message Request {
     DescribeVariablesRequest describe_variables = 18;
     // Changes the tree, all of it or nothing.
     EditNamespaceRequest edit_namespace = 19;
+    // Follows the alarms of a folder that are not normal.
+    SubscribeAlarmsRequest subscribe_alarms = 20;
+    // Acknowledges, shelves or turns off some alarms, or the opposite.
+    ActOnAlarmsRequest act_on_alarms = 21;
   }
 }
 
@@ -166,6 +173,8 @@ message Reply {
     BrowseResponse browse = 17;
     DescribeVariablesResponse describe_variables = 18;
     EditNamespaceResponse edit_namespace = 19;
+    SubscribeAlarmsResponse subscribe_alarms = 20;
+    ActOnAlarmsResponse act_on_alarms = 21;
   }
 }
 

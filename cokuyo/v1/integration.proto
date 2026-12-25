@@ -167,6 +167,9 @@ message Integration {
   bool computes = 14;
   // When the token of an External driver was created. Left out when it has none.
   optional int64 token_created_us = 15;
+  // The plant gateway where it runs. Left out when it runs in the server, and for
+  // an External driver.
+  optional uint64 gateway = 16;
 }
 
 // How fast an integration writes to its device. It always sends one write at a
@@ -269,12 +272,11 @@ message IntegrationStatus {
   int64 since_us = 2;
   // The failure that stopped it. Left out when it works.
   optional string error = 3;
-  // How many times it failed since the server started.
+  // How many times it failed since the server started, or its plant gateway.
   uint64 error_count = 4;
   // The points that fail. Empty in a list of integrations.
   repeated FailingPoint failing = 5;
-  // The last things that happened to it since the server started, from the
-  // oldest. Empty in a list of integrations.
+  // The last things that happened to it since then, from the oldest. Empty in a list of integrations.
   repeated IntegrationMessage messages = 6;
 }
 
@@ -291,6 +293,8 @@ enum IntegrationState {
   INTEGRATION_STATE_DEGRADED = 4;
   // A failure stopped it. It is tried again by itself.
   INTEGRATION_STATE_ERROR = 5;
+  // Its plant gateway is not connected. What it does there is not known.
+  INTEGRATION_STATE_OFFLINE = 6;
 }
 
 // A point that fails while the rest works.

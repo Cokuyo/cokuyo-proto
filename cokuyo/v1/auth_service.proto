@@ -35,6 +35,28 @@ service AuthService {
       body: "*"
     };
   }
+  // Joins a computer to a plant gateway, in place of the one that it had. After
+  // several wrong codes it is RATE_LIMITED, with the time to wait.
+  rpc JoinGateway(JoinGatewayRequest) returns (JoinGatewayResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/gateway-join"
+      body: "*"
+    };
+  }
+  // Gives what a plant gateway signs to log in.
+  rpc StartGatewayLogin(StartGatewayLoginRequest) returns (StartGatewayLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/gateway-challenge"
+      body: "*"
+    };
+  }
+  // UNAUTHENTICATED once the gateway is removed or has another computer.
+  rpc LoginGateway(LoginGatewayRequest) returns (LoginGatewayResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/gateway-login"
+      body: "*"
+    };
+  }
   rpc RefreshLogin(RefreshLoginRequest) returns (RefreshLoginResponse) {
     option (google.api.http) = {
       post: "/api/v1/auth/refresh"
@@ -100,6 +122,51 @@ message LoginDriverResponse {
   Session session = 1;
 }
 
+// Joins a computer to a plant gateway.
+message JoinGatewayRequest {
+  // The code that the server gave for the gateway. Small letters, spaces and
+  // hyphens do not matter.
+  string code = 1;
+  // The Ed25519 public key of the computer: its 32 bytes. The private one never
+  // leaves the computer.
+  bytes public_key = 2;
+}
+
+// The computer is that of the gateway from now on.
+message JoinGatewayResponse {
+  // The id of the gateway.
+  uint64 gateway = 1;
+  // The name of the gateway.
+  string name = 2;
+  // The name of the tenant.
+  string tenant_name = 3;
+}
+
+// Asks for a challenge.
+message StartGatewayLoginRequest {}
+
+// The challenge.
+message StartGatewayLoginResponse {
+  // It works for a minute.
+  bytes challenge = 1;
+}
+
+// Logs in a plant gateway with its key.
+message LoginGatewayRequest {
+  // The public key of the computer.
+  bytes public_key = 1;
+  bytes challenge = 2;
+  // The Ed25519 signature of the text "cokuyo-gateway-login-v1", a zero byte and
+  // the challenge.
+  bytes signature = 3;
+}
+
+// The gateway is logged in. It has no refresh token: it logs in again. Its access
+// token is only for the live channel.
+message LoginGatewayResponse {
+  Session session = 1;
+}
+
 // Changes a refresh token for a new pair.
 message RefreshLoginRequest {
   // It works only once.
@@ -136,7 +203,7 @@ message Session {
   // When the access token or the cookie ends. Use prolongs the cookie.
   int64 expires_us = 2;
   // What gives the next access token. Left out for the web app, for service
-  // accounts and for External drivers.
+  // accounts, for External drivers and for plant gateways.
   string refresh_token = 3;
   // Whether an administrator chose the password: until it is changed, nothing
   // else is allowed.

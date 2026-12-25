@@ -1,0 +1,132 @@
+// The `gateways` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/gateway.proto";
+import "google/api/annotations.proto";
+
+// Manages the plant gateways of the tenant. It needs the permission Gateways, but
+// whoever may edit integrations in the folder of a gateway, or in some folder inside
+// it, also sees that gateway.
+//
+// A new gateway gets a code. Whoever is at its computer gives the code to
+// `cokuyo-server init gateway`, which joins it with JoinGateway of AuthService.
+service GatewaysService {
+  rpc ListGateways(ListGatewaysRequest) returns (ListGatewaysResponse) {
+    option (google.api.http) = {get: "/api/v1/gateways"};
+  }
+  rpc GetGateway(GetGatewayRequest) returns (GetGatewayResponse) {
+    option (google.api.http) = {get: "/api/v1/gateways/{id}"};
+  }
+  // INVALID_REQUEST when its folder is inside that of another gateway, or around it.
+  rpc CreateGateway(CreateGatewayRequest) returns (CreateGatewayResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/gateways"
+      body: "*"
+    };
+  }
+  // The same errors as to create one, and INVALID_REQUEST also when an integration
+  // that runs in it writes outside the new folder.
+  rpc UpdateGateway(UpdateGatewayRequest) returns (UpdateGatewayResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/gateways/{id}"
+      body: "*"
+    };
+  }
+  // Its computer is disconnected at once, and cannot connect again. IN_USE while an
+  // integration runs in it.
+  rpc DeleteGateway(DeleteGatewayRequest) returns (DeleteGatewayResponse) {
+    option (google.api.http) = {delete: "/api/v1/gateways/{id}"};
+  }
+  // Gives another code, in place of the one that was waiting. The computer that the
+  // gateway has goes on until another one joins with the code.
+  rpc CreateGatewayCode(CreateGatewayCodeRequest) returns (CreateGatewayCodeResponse) {
+    option (google.api.http) = {post: "/api/v1/gateways/{id}/code"};
+  }
+}
+
+// What joins a computer to a gateway.
+message GatewayCode {
+  // It works once. It is given here and never again.
+  string code = 1;
+  // Until when it works.
+  int64 expires_us = 2;
+  // The fingerprint of the key of this server: SHA-256, in hexadecimal, in pairs
+  // with colons between them. The computer uses it when it does not trust the
+  // certificate of the server by itself.
+  string server_fingerprint = 3;
+}
+
+// Asks for the gateways.
+message ListGatewaysRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of gateways.
+message ListGatewaysResponse {
+  repeated Gateway gateways = 1;
+  string next_cursor = 2;
+}
+
+// Asks for one gateway.
+message GetGatewayRequest {
+  uint64 id = 1;
+}
+
+// The gateway.
+message GetGatewayResponse {
+  Gateway gateway = 1;
+}
+
+// Adds a gateway.
+message CreateGatewayRequest {
+  string name = 1;
+  // The path of the folder where its integrations may write, such as "/north". It
+  // must exist, and cannot be the root.
+  string folder_path = 2;
+}
+
+// The gateway is added.
+message CreateGatewayResponse {
+  Gateway gateway = 1;
+  // Left out when it could not be made: CreateGatewayCode gives another one.
+  GatewayCode code = 2;
+}
+
+// Changes a gateway. What is left out stays.
+message UpdateGatewayRequest {
+  uint64 id = 1;
+  // The revision of the gateway that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional string folder_path = 4;
+}
+
+// The gateway is changed.
+message UpdateGatewayResponse {
+  Gateway gateway = 1;
+}
+
+// Removes a gateway.
+message DeleteGatewayRequest {
+  uint64 id = 1;
+  // The revision of the gateway that was seen. Left out, it is not checked whether
+  // somebody else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The gateway is removed.
+message DeleteGatewayResponse {}
+
+// Asks for a new code.
+message CreateGatewayCodeRequest {
+  uint64 id = 1;
+}
+
+// The new code.
+message CreateGatewayCodeResponse {
+  GatewayCode code = 1;
+}

@@ -1,0 +1,197 @@
+// The past values of variables.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/values.proto";
+
+// What a request of the history gives.
+enum HistoryReadMode {
+  HISTORY_READ_MODE_UNSPECIFIED = 0;
+  // What a chart needs, and what a request gives when it does not say: each value
+  // of the variables that have few, and intervals of the others.
+  HISTORY_READ_MODE_AUTO = 1;
+  // Every value, in pages.
+  HISTORY_READ_MODE_RAW = 2;
+  // What each variable did in each interval, such as each hour or each day.
+  HISTORY_READ_MODE_INTERVALS = 3;
+}
+
+// Reads the past values of some variables.
+//
+// The account must be able to view all of them: if one is not allowed, or does not
+// exist, the whole request is refused with an error that names it.
+//
+// A time is written as in RFC 3339, such as `2026-12-19T14:30:00Z`. Without the
+// `Z` or its offset, as in `2026-12-19T14:30` or `2026-12-19`, it is one of
+// `time_zone`.
+message ReadHistoryRequest {
+  // The variables, by id: up to 100, together with those of `paths`.
+  repeated uint64 ids = 1;
+  // More variables, by path.
+  repeated string paths = 2;
+  // The first moment.
+  string from = 3;
+  // The moment after the last one. Now when left out.
+  string to = 4;
+  HistoryReadMode mode = 5;
+  // In `auto`, how many points of each variable the chart can show, such as its
+  // width in pixels: 1,000 when left out, and up to 10,000. In `raw`, how many
+  // values the page has in all: 10,000 when left out, and up to 50,000. In
+  // `intervals` without `interval`, the most intervals of each variable.
+  uint32 max_points = 6;
+  // In `intervals`, how long each one is: seconds, minutes or hours that divide a
+  // day exactly, such as `10s`, `15m` or `6h`, or one of `1d`, `1w`, `1mo` and
+  // `1y`. A round one that fits in `max_points` when left out.
+  string interval = 7;
+  // The time zone that says when each day starts, such as `America/Bogota`. That of
+  // the tenant when left out.
+  string time_zone = 8;
+  // The `next_cursor` of the page before, in `raw`. The rest of the request must be
+  // the same.
+  string cursor = 9;
+}
+
+// The past values asked for.
+message ReadHistoryResponse {
+  // One for each variable, first those of `ids` and then those of `paths`, in the
+  // same order. One that is asked for twice comes once.
+  repeated HistorySeries series = 1;
+  // How long each interval is, such as `15m`. Left out when no variable has any.
+  string interval = 2;
+  // From when there is history as detailed as this one, when that is after `from`:
+  // before it, the variables show nothing because nothing is kept, or was yet.
+  optional int64 since_us = 3;
+  // The times in which the server could not keep the history.
+  repeated HistoryGap gaps = 4;
+  // For the next page, in `raw`. Empty in the last one. The values come by days of
+  // UTC, and in each day by variables, so one page may have values of only some
+  // variables.
+  string next_cursor = 5;
+  // The range that was read, once its times were understood.
+  int64 from_us = 6;
+  int64 to_us = 7;
+  // The time zone of the days, such as `America/Bogota`.
+  string time_zone = 8;
+}
+
+// What one variable did.
+message HistorySeries {
+  // The id of the variable, also when the request gave its path.
+  uint64 variable = 1;
+  // Its path now.
+  string path = 2;
+  // The value that it had when the range starts, with the time in which it took it,
+  // or the first that is known when the history starts later. Only with `values`,
+  // and in the first page.
+  Value before = 3;
+  // The values that it took in the range, in order. Each one holds until the next.
+  repeated Value values = 4;
+  // Or what it did in each interval in which it had some value, in order.
+  repeated HistoryInterval intervals = 5;
+}
+
+// What a variable did in one interval. The first and the last one of an answer are
+// whole, even if the range starts or ends inside them.
+message HistoryInterval {
+  // When it starts.
+  int64 start_us = 1;
+  // When it ends, which is when the next one starts.
+  int64 end_us = 2;
+  // How many values the variable took in it. It may be none, when it kept the one
+  // it had.
+  uint64 changes = 3;
+  // For how long it had a value that can be used: not a bad one.
+  int64 valued_us = 4;
+  // For how long its quality was good.
+  int64 good_us = 5;
+  // The average of a number over `valued_us`, by how long it had each value, or the
+  // share of that time that a boolean was true. It may be rounded, by less than the
+  // difference between `min` and `max` divided by 8,000.
+  optional double average = 6;
+  // The lowest value of a number.
+  Data min = 7;
+  // The highest value of a number.
+  Data max = 8;
+  // The value at the end, or now.
+  Data last = 9;
+  Quality last_quality = 10;
+  Reason last_reason = 11;
+}
+
+// A time in which the server could not keep the history. What the variables show in
+// it is not to be trusted.
+message HistoryGap {
+  // The last moment that is known before it.
+  int64 from_us = 1;
+  // The first one that is known after it.
+  int64 to_us = 2;
+}
+
+// The kind of file of a download.
+enum HistoryFormat {
+  HISTORY_FORMAT_UNSPECIFIED = 0;
+  // CSV: text with commas, and what a download gives when it does not say. It
+  // travels compressed when the client accepts gzip.
+  HISTORY_FORMAT_CSV = 1;
+  // Parquet, for programs that analyze data. It keeps the types.
+  HISTORY_FORMAT_PARQUET = 2;
+}
+
+// Downloads the past values of some variables as one file, of any size.
+//
+// Each row has the `time` in UTC, the `id` of the variable and its `path` now. Then,
+// for each value, `value`, `quality` and `reason`. For each interval, `end`,
+// `changes`, `valued_seconds`, `good_seconds`, `average`, `min`, `max`, `last`,
+// `quality` and `reason`. In Parquet, a value is in the column of its type: `int`,
+// `float`, `bool` or `text`.
+//
+// The rows come by days of UTC, and in each day by variable and by time. The first
+// row of a variable may have a time before `from`: it is the value that it had then.
+//
+// It needs the same as ReadHistory, and leaves an entry in the audit trail.
+message ExportHistoryRequest {
+  // The variables, by id: up to 100, together with those of `paths`.
+  repeated uint64 ids = 1;
+  // More variables, by path.
+  repeated string paths = 2;
+  // The first moment, written as in ReadHistory.
+  string from = 3;
+  // The moment after the last one. Now when left out.
+  string to = 4;
+  // How long each interval is, as in ReadHistory. Every value when left out.
+  string interval = 5;
+  // The time zone that says when each day starts. That of the tenant when left out.
+  string time_zone = 6;
+  HistoryFormat format = 7;
+}
+
+// The download.
+message ExportHistoryResponse {
+  // The file.
+  bytes file = 1;
+}
+
+// Tells how the history of the tenant is.
+message GetHistoryStatusRequest {}
+
+// How the history is.
+message GetHistoryStatusResponse {
+  // How far the history is behind the values that the tenant stored, in batches.
+  // Some are normal, and many that never go down are not.
+  uint64 batches_behind = 1;
+  // Up to when everything is in it.
+  optional int64 through_us = 2;
+  // How much space it takes.
+  uint64 bytes = 3;
+  // How much space is free for it. Left out when there is no limit.
+  optional uint64 free_bytes = 4;
+  // Since when there is every value.
+  optional int64 values_since_us = 5;
+  // Since when there are intervals of minutes.
+  optional int64 minutes_since_us = 6;
+  // Since when there are intervals of hours.
+  optional int64 hours_since_us = 7;
+  // The times in which the server could not keep it.
+  repeated HistoryGap gaps = 8;
+}

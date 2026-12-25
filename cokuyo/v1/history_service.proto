@@ -1,0 +1,25 @@
+// The `history` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/history.proto";
+import "google/api/annotations.proto";
+
+// Reads and downloads the past values of variables.
+service HistoryService {
+  rpc ReadHistory(ReadHistoryRequest) returns (ReadHistoryResponse) {
+    option (google.api.http) = {get: "/api/v1/history"};
+  }
+  // The body of the response is the file itself.
+  rpc ExportHistory(ExportHistoryRequest) returns (ExportHistoryResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/history/export"
+      response_body: "file"
+    };
+  }
+  // It needs the permission Tenant.
+  rpc GetHistoryStatus(GetHistoryStatusRequest) returns (GetHistoryStatusResponse) {
+    option (google.api.http) = {get: "/api/v1/history/status"};
+  }
+}

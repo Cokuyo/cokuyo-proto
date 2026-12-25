@@ -22,6 +22,18 @@ message Publish {
   // transforms.
   bool backfill = 2;
   repeated IntegrationReadings integrations = 3;
+  // What the plant gateway had to throw away since the last time that it said so.
+  // Left out when there is none.
+  LostReadings lost = 4;
+}
+
+// Readings that a plant gateway threw away because its buffer was full.
+message LostReadings {
+  uint64 count = 1;
+  // The time of the oldest one.
+  int64 from_us = 2;
+  // The time of the newest one.
+  int64 to_us = 3;
 }
 
 // What one integration read.
@@ -31,6 +43,34 @@ message IntegrationReadings {
   uint64 integration = 1;
   // In the order they happened.
   repeated Reading readings = 2;
+  // What a transform remembers after all of them. Only for one that runs in a plant
+  // gateway, and never with old values.
+  TransformMemory memory = 3;
+}
+
+// What a transform of a plant gateway remembers, with which it goes on after a
+// restart, also in another computer or in the server.
+message TransformMemory {
+  // The `memory_start` of the settings that it runs with. The server ignores the
+  // memory when it is another one: a person made the transform start again.
+  uint64 start = 1;
+  // One more each time that what it remembers changes, so the greater one is the
+  // newer one.
+  uint64 count = 2;
+  // The time of its last computation.
+  int64 time_us = 3;
+  // What its inputs had then.
+  repeated InputValue inputs = 4;
+  // The version of its plugin, which wrote `content`.
+  uint32 plugin_version = 5;
+  // What the plugin keeps, which only the plugin understands.
+  bytes content = 6;
+}
+
+// What an input of a transform had.
+message InputValue {
+  uint64 variable = 1;
+  Value value = 2;
 }
 
 // What an integration says of one variable.

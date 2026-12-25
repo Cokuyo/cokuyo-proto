@@ -14,6 +14,8 @@ import "google/api/annotations.proto";
 // device, and View in those that it only reads. To save one, they also
 // need Write where it gives or takes values, and EditVariables where new variables
 // are created: nobody gives an integration more than they may do themselves.
+//
+// One that runs in a plant gateway writes only in the folder of that gateway.
 service IntegrationsService {
   // Any account can ask for them.
   rpc ListPlugins(ListPluginsRequest) returns (ListPluginsResponse) {
@@ -141,6 +143,9 @@ message CreateIntegrationRequest {
   repeated SecretValue secrets = 5;
   WritePace pace = 6;
   repeated NewPoint points = 7;
+  // The plant gateway where it runs. The server when it is left out or 0. An
+  // External driver runs in neither.
+  optional uint64 gateway = 8;
 }
 
 // The integration is created.
@@ -168,6 +173,10 @@ message UpdateIntegrationRequest {
   WritePace pace = 7;
   // Its whole table of points from now on.
   NewPoints points = 8;
+  // The plant gateway where it runs from now on, or 0 for the server. It is refused
+  // with GATEWAY_OFFLINE while the one where it runs is not connected, since that
+  // one would go on using the device.
+  optional uint64 gateway = 9;
 }
 
 // The integration is changed.

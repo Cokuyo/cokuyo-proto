@@ -90,9 +90,9 @@ message EventAuthor {
 
 // Something that is not in the tree, such as an integration or a setting.
 message EventObject {
-  // What it is: `integration`, `conversion_profile`, `view`, `notification_rule`,
-  // `notification_group`, `notifier`, `setting`, `role`, `user`, `service_account`, or
-  // `account` for the login or the token of any of these two.
+  // What it is: `integration`, `conversion_profile`, `gateway`, `view`,
+  // `notification_rule`, `notification_group`, `notifier`, `setting`, `role`, `user`,
+  // `service_account`, or `account` for the login or the token of any of these two.
   string kind = 1;
   // Its id. Left out for a setting.
   optional uint64 id = 2;
@@ -111,9 +111,9 @@ message Event {
   // end in `_created`, `_changed` or `_removed` for a variable, a folder or an
   // object, and others, such as `login` or `history_exported`. Those of the server
   // itself are `tenant_started`, `integration_started`, `integration_stopped`,
-  // `integration_failed`, `disk_almost_full`, `disk_has_space`, `log_too_big`,
-  // `log_size_normal` and `log_trimmed_at_limit`. A server may have more than a
-  // client knows.
+  // `integration_failed`, `gateway_connected`, `gateway_lost`, `disk_almost_full`,
+  // `disk_has_space`, `log_too_big`, `log_size_normal` and `log_trimmed_at_limit`. A
+  // server may have more than a client knows.
   string kind = 2;
   // When the server stored it.
   int64 time_us = 3;

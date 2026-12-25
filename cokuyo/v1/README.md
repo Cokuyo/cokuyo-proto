@@ -16,11 +16,12 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `error.proto` | The error that both channels share. |
 | `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
 | `integration.proto` | Integrations, conversion profiles and the plugins. |
+| `gateway.proto` | Plant gateways, and what they and the server tell each other. |
 | `notification.proto` | Who is told of the alarms: notifiers, groups and rules. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto` | The resources of the request channel. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `gateway_service.proto`, `release_service.proto` | The resources of the request channel. |
 
-Single sign-on, screens, gateways and the rest of the administration are added as
-they are built.
+Single sign-on, screens and the rest of the administration are added as they are
+built.
 
 ## The live channel
 

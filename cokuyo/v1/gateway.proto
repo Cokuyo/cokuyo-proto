@@ -1,0 +1,263 @@
+// What a plant gateway is, and what it and the server tell each other.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/integration.proto";
+import "cokuyo/v1/publish.proto";
+
+// A small computer at a plant that runs integrations there, for a server that is
+// somewhere else.
+message Gateway {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other gateway has. Its status is in the variables of the
+  // folder with this name in /$system/gateways.
+  string name = 3;
+  // The folder where its integrations may write. No other gateway has one inside it
+  // or around it.
+  uint64 folder = 4;
+  // The path of that folder now.
+  string folder_path = 5;
+  // How many integrations run in it.
+  uint32 integration_count = 6;
+  // When its computer joined. Left out when none did yet.
+  optional int64 joined_us = 7;
+  // Until when the code that was given for it works. Left out when there is none
+  // waiting.
+  optional int64 code_expires_us = 8;
+  GatewayStatus status = 9;
+  BufferSettings buffer = 10;
+  // Whether the server may give it another version of Cokuyo.
+  bool remote_updates = 11;
+}
+
+// How a gateway keeps on disk what its server does not have yet.
+message BufferSettings {
+  // The most that it takes, in bytes.
+  uint64 max_bytes = 1;
+  // What it throws away when that is full.
+  BufferDrop drop = 2;
+}
+
+// What a gateway throws away when its buffer is full.
+enum BufferDrop {
+  BUFFER_DROP_UNSPECIFIED = 0;
+  // The oldest values, as many as it needs.
+  BUFFER_DROP_OLDEST = 1;
+  // All that it has, except the latest value of each variable.
+  BUFFER_DROP_ALL = 2;
+}
+
+// How full the buffer of a gateway is.
+message BufferStatus {
+  // What it takes on disk, in bytes.
+  uint64 bytes = 1;
+  // How many readings it has.
+  uint64 readings = 2;
+  // The time of the oldest one, more or less. Left out when there is none.
+  optional int64 oldest_us = 3;
+}
+
+// How a gateway is.
+message GatewayStatus {
+  // Whether it is connected now.
+  bool connected = 1;
+  // Since when it is connected, or since when it is not. Left out when that is not
+  // known, as when it never connected.
+  optional int64 since_us = 2;
+  // The version of Cokuyo that it had the last time that it connected. Empty when
+  // that is not known.
+  string version = 3;
+  // Whether that version is older than that of the server.
+  bool outdated = 4;
+  // The plugins that it had then.
+  repeated GatewayPlugin plugins = 5;
+  // Left out when that is not known.
+  BufferStatus buffer = 6;
+  // The kind of its computer, as in Release. Empty when that is not known, or when the
+  // server cannot update it.
+  string computer = 7;
+  // The last update from the server. Left out when there is none that is known.
+  GatewayUpdate update = 8;
+}
+
+// How the change of a gateway to another version is.
+message GatewayUpdate {
+  // The version to which it changes.
+  string version = 1;
+  GatewayUpdateState state = 2;
+  // How much of the file the gateway has, in bytes.
+  uint64 received = 3;
+  // The size of the file, in bytes.
+  uint64 size = 4;
+  // Why it failed. Empty when it did not.
+  string error = 5;
+}
+
+// The state of an update.
+enum GatewayUpdateState {
+  GATEWAY_UPDATE_STATE_UNSPECIFIED = 0;
+  // The gateway is receiving the file, or will once it connects.
+  GATEWAY_UPDATE_STATE_RECEIVING = 1;
+  // The gateway has the file. It starts the new version, and waits to see it work.
+  GATEWAY_UPDATE_STATE_STARTING = 2;
+  // The new version works.
+  GATEWAY_UPDATE_STATE_DONE = 3;
+  // The gateway goes on with the version that it had.
+  GATEWAY_UPDATE_STATE_FAILED = 4;
+}
+
+// A plugin that a gateway has.
+message GatewayPlugin {
+  // Its id, as in Plugin.
+  string id = 1;
+  // The version of its settings.
+  uint32 version = 2;
+  // Why it cannot be used in that computer, such as on another operating system.
+  // Left out when it can.
+  optional string unavailable = 3;
+}
+
+// What a gateway says of itself when it connects.
+message GatewayHello {
+  // Every plugin that it has.
+  repeated GatewayPlugin plugins = 1;
+  // The kind of its computer, as in Release. Empty when it cannot take another version
+  // from the server.
+  string computer = 2;
+  // How the last update from the server is, until the gateway told how it ended.
+  GatewayUpdate update = 3;
+}
+
+// Another version of Cokuyo for a gateway, which reads its file with
+// ReadReleaseRequest.
+message GatewayRelease {
+  string version = 1;
+  // The size of the file, in bytes.
+  uint64 size = 2;
+  // The last bytes of the file, with what it is and its signature, which the gateway
+  // checks before it asks for the rest.
+  bytes end = 3;
+}
+
+// Asks for a part of the file of the release that the server gave.
+message ReadReleaseRequest {
+  // Where the part begins.
+  uint64 offset = 1;
+  // The most bytes that it may have. The server may give fewer, but at least one.
+  uint32 size = 2;
+}
+
+// A part of the file.
+message ReadReleaseResponse {
+  bytes data = 1;
+}
+
+// The integrations that a gateway runs. The server sends all of them after Welcome,
+// and then those that change.
+//
+// What does not fit in one message goes in several, and the gateway does nothing
+// until it has the last one.
+message GatewaySettings {
+  // One more than that of the message before, from 1 in each connection.
+  uint64 number = 1;
+  // Whether these are all that there are. The gateway stops any other that it has.
+  bool whole = 2;
+  // Those that are new, or that change. They start, or start again.
+  repeated GatewayIntegration integrations = 3;
+  // Those that no longer run in this gateway, which stop.
+  repeated uint64 removed = 4;
+  // Whether more of the same change follows in the next message.
+  bool more = 5;
+  // How to keep what the server does not have yet. Left out when it did not change.
+  BufferSettings buffer = 6;
+}
+
+// An integration, with all that a gateway needs to run it.
+message GatewayIntegration {
+  uint64 id = 1;
+  // It is another number after each change, also of its conversion profiles.
+  uint64 revision = 2;
+  string name = 3;
+  // The id of its plugin.
+  string plugin = 4;
+  // The version of the plugin that its settings are of.
+  uint32 plugin_version = 5;
+  repeated FieldValue settings = 6;
+  // Its secrets, all of them.
+  repeated SecretValue secrets = 7;
+  WritePace pace = 8;
+  repeated GatewayPoint points = 9;
+  // Those that its points use.
+  repeated GatewayProfile profiles = 10;
+  // Only for a transform. Another number when what it remembers here is no longer of
+  // use, because a person made it start again or it ran somewhere else.
+  uint64 memory_start = 11;
+  // Only for a transform. What it remembers, as the server has it. The gateway goes
+  // on with its own when it has the same `memory_start` and a greater count.
+  TransformMemory memory = 12;
+  // Only for a transform. Another number each time that a person enables it again:
+  // it does not count what happened until then.
+  uint64 enabled_again = 13;
+  // Whether `memory` is of before `enabled_again`.
+  bool memory_is_older = 14;
+}
+
+// One row of the table of points of an integration.
+message GatewayPoint {
+  uint64 variable = 1;
+  // The type of the variable.
+  DataType data_type = 2;
+  // Its conversion profile. Left out when it has none.
+  optional uint64 conversion_profile = 3;
+  WriteMode write_mode = 4;
+  repeated FieldValue columns = 5;
+  PointAccess access = 6;
+}
+
+// The types of data of a variable.
+enum DataType {
+  DATA_TYPE_UNSPECIFIED = 0;
+  DATA_TYPE_INT = 1;
+  DATA_TYPE_FLOAT = 2;
+  DATA_TYPE_BOOL = 3;
+  DATA_TYPE_TEXT = 4;
+}
+
+// A conversion profile that an integration uses.
+message GatewayProfile {
+  uint64 id = 1;
+  // In the order in which a raw value goes through them.
+  repeated GatewayStep steps = 2;
+}
+
+// One step of a conversion profile.
+message GatewayStep {
+  // The id of its plugin.
+  string plugin = 1;
+  // The version of the plugin that its settings are of.
+  uint32 plugin_version = 2;
+  repeated FieldValue settings = 3;
+}
+
+// What a gateway says of the integrations that it runs.
+message GatewayReport {
+  // The number of the last GatewaySettings that it finished: what had to stop has
+  // stopped, and has left its device. 0 when there is none yet in this connection.
+  uint64 settings = 1;
+  // Those that changed since the report before. The first one of a connection has
+  // all of them.
+  repeated GatewayIntegrationReport integrations = 2;
+  // Left out when it is the same as in the report before.
+  BufferStatus buffer = 3;
+  // The same.
+  GatewayUpdate update = 4;
+}
+
+// How an integration is in its gateway.
+message GatewayIntegrationReport {
+  uint64 id = 1;
+  IntegrationStatus status = 2;
+}

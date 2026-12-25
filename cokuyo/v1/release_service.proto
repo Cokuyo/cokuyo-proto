@@ -1,0 +1,87 @@
+// The `releases` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "google/api/annotations.proto";
+
+// Manages the releases of Cokuyo that the server has for its plant gateways. It needs
+// the permission Gateways.
+//
+// The computer of a gateway may be of another kind than that of the server, so somebody
+// gives the server the file for it. The server has one for each kind of computer, of
+// its own version, and takes only a file that Cokuyo signed. StartGatewayUpdate of
+// GatewaysService takes a gateway to it.
+service ReleasesService {
+  rpc ListReleases(ListReleasesRequest) returns (ListReleasesResponse) {
+    option (google.api.http) = {get: "/api/v1/releases"};
+  }
+  // Begins to give a file, in place of the one for the same kind of computer that was
+  // not whole. INVALID_REQUEST when it is not a file that Cokuyo signed, or it is not of
+  // the version of this server. When the server has it already, it is whole in the
+  // answer and there is nothing else to give.
+  rpc CreateRelease(CreateReleaseRequest) returns (CreateReleaseResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/releases"
+      body: "*"
+    };
+  }
+  // Gives the next part of the file. CONFLICT when it does not begin where the part
+  // before ended, and INVALID_REQUEST when, with the last one, the file is not the one
+  // that was signed: both begin again with CreateRelease, and so does NOT_FOUND, as
+  // after a restart of the server.
+  rpc AddReleasePart(AddReleasePartRequest) returns (AddReleasePartResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/releases/{computer}/parts"
+      body: "*"
+    };
+  }
+}
+
+// A release for a kind of computer.
+message Release {
+  // The kind of computer: its system and its processor, such as "linux-arm64".
+  string computer = 1;
+  // The version of Cokuyo.
+  string version = 2;
+  // The size of its file, in bytes.
+  uint64 size = 3;
+  // How much of it the server has. A gateway can be updated once it is all.
+  uint64 received = 4;
+}
+
+// Asks for the releases.
+message ListReleasesRequest {}
+
+// Every release that the server has, whole or not.
+message ListReleasesResponse {
+  repeated Release releases = 1;
+}
+
+// Begins to give a file.
+message CreateReleaseRequest {
+  // The size of the file, in bytes.
+  uint64 size = 1;
+  // The last 4,096 bytes of the file, which say what it is.
+  bytes end = 2;
+}
+
+// What the file is.
+message CreateReleaseResponse {
+  Release release = 1;
+}
+
+// The next part of a file.
+message AddReleasePartRequest {
+  // The kind of computer of its release.
+  string computer = 1;
+  // Where the part begins in the file.
+  uint64 offset = 2;
+  // At most 2 MB.
+  bytes data = 3;
+}
+
+// The part is here.
+message AddReleasePartResponse {
+  Release release = 1;
+}

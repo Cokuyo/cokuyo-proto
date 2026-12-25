@@ -8,6 +8,7 @@ package cokuyo.v1;
 
 import "cokuyo/v1/active_alarms.proto";
 import "cokuyo/v1/error.proto";
+import "cokuyo/v1/gateway.proto";
 import "cokuyo/v1/namespace.proto";
 import "cokuyo/v1/publish.proto";
 import "cokuyo/v1/subscription.proto";
@@ -24,6 +25,8 @@ message ClientMessage {
     Pong pong = 3;
     // Readings of a plant gateway or an External driver.
     Publish publish = 4;
+    // How the integrations of a plant gateway are.
+    GatewayReport gateway_report = 5;
   }
 }
 
@@ -52,6 +55,10 @@ message ServerMessage {
     Goodbye goodbye = 10;
     // Changes of the alarms of a subscription.
     AlarmUpdate alarm_update = 11;
+    // The integrations that a plant gateway runs.
+    GatewaySettings gateway_settings = 12;
+    // Another version of Cokuyo for a plant gateway.
+    GatewayRelease gateway_release = 13;
   }
 }
 
@@ -65,6 +72,8 @@ message Hello {
   string client_version = 3;
   // Its access token. A browser leaves it out and uses its session cookie.
   string access_token = 4;
+  // Only of a plant gateway.
+  GatewayHello gateway = 5;
 }
 
 // A version of the protocol. Within a major version, changes only add.
@@ -95,7 +104,7 @@ message Welcome {
   string server_version = 2;
   // The name of the tenant of the account.
   string tenant_name = 3;
-  // The name of the account, or of the External driver.
+  // The name of the account, of the External driver or of the plant gateway.
   string account_name = 4;
   // When the access token expires. A SessionRefresh before then keeps the
   // connection open. Left out when the session has no such time.
@@ -107,6 +116,9 @@ message Welcome {
   // The number of the last Publish that is stored, or 0 when there is none.
   // Only for a plant gateway or an External driver. See Publish.
   optional uint64 last_publish = 8;
+  // The time of the server now. Only for a plant gateway, whose computer may have
+  // the wrong one: it counts with the difference from then on.
+  optional int64 server_time_us = 9;
 }
 
 // The limits of a connection.
@@ -153,6 +165,8 @@ message Request {
     SubscribeAlarmsRequest subscribe_alarms = 20;
     // Acknowledges, shelves or turns off some alarms, or the opposite.
     ActOnAlarmsRequest act_on_alarms = 21;
+    // Reads a part of the release that a plant gateway was given.
+    ReadReleaseRequest read_release = 22;
   }
 }
 
@@ -175,6 +189,7 @@ message Reply {
     EditNamespaceResponse edit_namespace = 19;
     SubscribeAlarmsResponse subscribe_alarms = 20;
     ActOnAlarmsResponse act_on_alarms = 21;
+    ReadReleaseResponse read_release = 22;
   }
 }
 
@@ -184,8 +199,8 @@ message TraceContext {
   string tracestate = 2;
 }
 
-// Gives the connection a new access token of the same account or driver, before
-// the one it has expires.
+// Gives the connection a new access token of the same account, driver or plant
+// gateway, before the one it has expires.
 message RefreshSessionRequest {
   string access_token = 1;
 }

@@ -23,6 +23,10 @@ message Plugin {
   // Why it cannot be used in this server, such as on another operating system.
   // Left out when it can.
   optional string unavailable = 6;
+  // Whether it is that of the External drivers: the code runs outside Cokuyo, in a
+  // program that uses an SDK with the token of the integration. Only their points
+  // choose an access and may name a pattern.
+  bool external = 7;
 }
 
 // One field of the settings of a plugin.
@@ -145,6 +149,8 @@ message Integration {
   IntegrationStatus status = 13;
   // Whether it computes the values of some variable from others.
   bool computes = 14;
+  // When the token of an External driver was created. Left out when it has none.
+  optional int64 token_created_us = 15;
 }
 
 // How fast an integration writes to its device. It always sends one write at a
@@ -159,9 +165,10 @@ message WritePace {
 
 // One row of the table of points of an integration.
 message IntegrationPoint {
-  // Its variable.
+  // Its variable. Left out when it has a pattern.
   uint64 variable = 1;
-  // The path of the variable.
+  // The path of the variable, or the pattern. Empty when the folder of the pattern
+  // no longer exists.
   string path = 2;
   // Its conversion profile. Left out when it has none.
   optional uint64 conversion_profile = 3;
@@ -171,6 +178,8 @@ message IntegrationPoint {
   repeated FieldValue columns = 5;
   // Which way its values go. The plugin says it, from its columns.
   PointDirection direction = 6;
+  // What the integration may do with the variable.
+  PointAccess access = 7;
 }
 
 // One row of the table of points, to store.
@@ -178,6 +187,10 @@ message NewPoint {
   // Its variable. When there is none with this path, it is created with the type
   // that the point gives, and also the folders that lead to it. The inputs of a
   // transform must exist.
+  //
+  // For an External driver, the path may also be a pattern: "/north/*" is every
+  // variable directly in a folder that exists, and "/north/**" also those of the
+  // folders inside it, with those that are created later.
   VariableRef variable = 1;
   // Its conversion profile, if it has one. Only for a driver.
   optional uint64 conversion_profile = 2;
@@ -185,11 +198,23 @@ message NewPoint {
   WriteMode write_mode = 3;
   // The columns of the plugin.
   repeated FieldValue columns = 4;
+  // What the program of an External driver may do with it, which must be given.
+  // Left out for any other integration, whose plugin says it.
+  PointAccess access = 5;
 }
 
 // A whole table of points.
 message NewPoints {
   repeated NewPoint points = 1;
+}
+
+// What an integration may do with a variable.
+enum PointAccess {
+  POINT_ACCESS_UNSPECIFIED = 0;
+  // Only look at its value.
+  POINT_ACCESS_READ = 1;
+  // Give it values, take them to a device, or both.
+  POINT_ACCESS_READ_WRITE = 2;
 }
 
 // What reaches a device when more values arrive than fit. The log and the history
@@ -206,7 +231,8 @@ enum WriteMode {
 
 // Which way the values of a point go.
 enum PointDirection {
-  // Its integration cannot be used in this server, so it is not known.
+  // Its integration cannot be used in this server, so it is not known, or it is an
+  // External driver, whose program decides it.
   POINT_DIRECTION_UNSPECIFIED = 0;
   // From the device to the variable.
   POINT_DIRECTION_FROM_DEVICE = 1;

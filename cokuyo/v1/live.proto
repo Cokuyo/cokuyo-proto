@@ -92,7 +92,7 @@ message Welcome {
   string server_version = 2;
   // The name of the tenant of the account.
   string tenant_name = 3;
-  // The name of the account.
+  // The name of the account, or of the External driver.
   string account_name = 4;
   // When the access token expires. A SessionRefresh before then keeps the
   // connection open. Left out when the session has no such time.
@@ -175,8 +175,8 @@ message TraceContext {
   string tracestate = 2;
 }
 
-// Gives the connection a new access token of the same account, before the one
-// it has expires.
+// Gives the connection a new access token of the same account or driver, before
+// the one it has expires.
 message RefreshSessionRequest {
   string access_token = 1;
 }
@@ -212,8 +212,8 @@ enum GoodbyeReason {
   GOODBYE_REASON_TOKEN_EXPIRED = 2;
   // The session or its token was revoked. Connecting again needs a new login.
   GOODBYE_REASON_REVOKED = 3;
-  // The permissions of the account changed. The client connects again and
-  // subscribes again.
+  // The permissions of the account or the table of the driver changed. The client
+  // connects again and subscribes again.
   GOODBYE_REASON_PERMISSIONS_CHANGED = 4;
   // The client did not take what the server sent.
   GOODBYE_REASON_TOO_SLOW = 5;
@@ -221,9 +221,11 @@ enum GoodbyeReason {
   GOODBYE_REASON_SHUTTING_DOWN = 6;
   // The client sent something that is not a valid message.
   GOODBYE_REASON_INVALID_MESSAGE = 7;
-  // The same plant gateway or External driver opened another connection.
+  // The same plant gateway or External driver opened another connection. This one
+  // must not connect again by itself, or both would do it for ever.
   GOODBYE_REASON_REPLACED = 8;
-  // The tenant cannot work for now, such as while it starts or when its disk
-  // does not answer. The client connects again after a while.
+  // The tenant cannot work for now, such as while it starts or when its disk does
+  // not answer, or somebody disabled the External driver. The client connects
+  // again after a while.
   GOODBYE_REASON_UNAVAILABLE = 9;
 }

@@ -29,6 +29,8 @@ message Gateway {
   optional int64 code_expires_us = 8;
   GatewayStatus status = 9;
   BufferSettings buffer = 10;
+  // Whether the server may give it another version of Cokuyo.
+  bool remote_updates = 11;
 }
 
 // How a gateway keeps on disk what its server does not have yet.
@@ -74,6 +76,37 @@ message GatewayStatus {
   repeated GatewayPlugin plugins = 5;
   // Left out when that is not known.
   BufferStatus buffer = 6;
+  // The kind of its computer, as in Release. Empty when that is not known, or when the
+  // server cannot update it.
+  string computer = 7;
+  // The last update from the server. Left out when there is none that is known.
+  GatewayUpdate update = 8;
+}
+
+// How the change of a gateway to another version is.
+message GatewayUpdate {
+  // The version to which it changes.
+  string version = 1;
+  GatewayUpdateState state = 2;
+  // How much of the file the gateway has, in bytes.
+  uint64 received = 3;
+  // The size of the file, in bytes.
+  uint64 size = 4;
+  // Why it failed. Empty when it did not.
+  string error = 5;
+}
+
+// The state of an update.
+enum GatewayUpdateState {
+  GATEWAY_UPDATE_STATE_UNSPECIFIED = 0;
+  // The gateway is receiving the file, or will once it connects.
+  GATEWAY_UPDATE_STATE_RECEIVING = 1;
+  // The gateway has the file. It starts the new version, and waits to see it work.
+  GATEWAY_UPDATE_STATE_STARTING = 2;
+  // The new version works.
+  GATEWAY_UPDATE_STATE_DONE = 3;
+  // The gateway goes on with the version that it had.
+  GATEWAY_UPDATE_STATE_FAILED = 4;
 }
 
 // A plugin that a gateway has.
@@ -91,6 +124,35 @@ message GatewayPlugin {
 message GatewayHello {
   // Every plugin that it has.
   repeated GatewayPlugin plugins = 1;
+  // The kind of its computer, as in Release. Empty when it cannot take another version
+  // from the server.
+  string computer = 2;
+  // How the last update from the server is, until the gateway told how it ended.
+  GatewayUpdate update = 3;
+}
+
+// Another version of Cokuyo for a gateway, which reads its file with
+// ReadReleaseRequest.
+message GatewayRelease {
+  string version = 1;
+  // The size of the file, in bytes.
+  uint64 size = 2;
+  // The last bytes of the file, with what it is and its signature, which the gateway
+  // checks before it asks for the rest.
+  bytes end = 3;
+}
+
+// Asks for a part of the file of the release that the server gave.
+message ReadReleaseRequest {
+  // Where the part begins.
+  uint64 offset = 1;
+  // The most bytes that it may have. The server may give fewer, but at least one.
+  uint32 size = 2;
+}
+
+// A part of the file.
+message ReadReleaseResponse {
+  bytes data = 1;
 }
 
 // The integrations that a gateway runs. The server sends all of them after Welcome,
@@ -190,6 +252,8 @@ message GatewayReport {
   repeated GatewayIntegrationReport integrations = 2;
   // Left out when it is the same as in the report before.
   BufferStatus buffer = 3;
+  // The same.
+  GatewayUpdate update = 4;
 }
 
 // How an integration is in its gateway.

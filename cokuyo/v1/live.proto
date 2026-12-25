@@ -57,6 +57,8 @@ message ServerMessage {
     AlarmUpdate alarm_update = 11;
     // The integrations that a plant gateway runs.
     GatewaySettings gateway_settings = 12;
+    // Another version of Cokuyo for a plant gateway.
+    GatewayRelease gateway_release = 13;
   }
 }
 
@@ -163,6 +165,8 @@ message Request {
     SubscribeAlarmsRequest subscribe_alarms = 20;
     // Acknowledges, shelves or turns off some alarms, or the opposite.
     ActOnAlarmsRequest act_on_alarms = 21;
+    // Reads a part of the release that a plant gateway was given.
+    ReadReleaseRequest read_release = 22;
   }
 }
 
@@ -185,6 +189,7 @@ message Reply {
     EditNamespaceResponse edit_namespace = 19;
     SubscribeAlarmsResponse subscribe_alarms = 20;
     ActOnAlarmsResponse act_on_alarms = 21;
+    ReadReleaseResponse read_release = 22;
   }
 }
 

@@ -44,6 +44,15 @@ service GatewaysService {
   rpc CreateGatewayCode(CreateGatewayCodeRequest) returns (CreateGatewayCodeResponse) {
     option (google.api.http) = {post: "/api/v1/gateways/{id}/code"};
   }
+  // Takes a gateway to the version of this server, with the release that the server has
+  // for its computer. It goes back by itself to the version that it had when the new one
+  // does not work. The status of the gateway says how it goes.
+  //
+  // INVALID_REQUEST when the gateway does not allow it, already has that version, or
+  // there is no release for its computer. GATEWAY_OFFLINE when it is not connected.
+  rpc StartGatewayUpdate(StartGatewayUpdateRequest) returns (StartGatewayUpdateResponse) {
+    option (google.api.http) = {post: "/api/v1/gateways/{id}/update"};
+  }
 }
 
 // What joins a computer to a gateway.
@@ -88,6 +97,9 @@ message CreateGatewayRequest {
   string folder_path = 2;
   // 1 GB, and dropping the oldest values, for what is left out.
   BufferSettings buffer = 3;
+  // Whether the server may give it another version of Cokuyo. When it is left out, it
+  // may in the Cokuyo cloud, and may not in any other server.
+  optional bool remote_updates = 4;
 }
 
 // The gateway is added.
@@ -107,6 +119,7 @@ message UpdateGatewayRequest {
   optional string folder_path = 4;
   // What is left out of it, or is zero, stays too.
   BufferSettings buffer = 5;
+  optional bool remote_updates = 6;
 }
 
 // The gateway is changed.
@@ -133,4 +146,14 @@ message CreateGatewayCodeRequest {
 // The new code.
 message CreateGatewayCodeResponse {
   GatewayCode code = 1;
+}
+
+// Updates a gateway.
+message StartGatewayUpdateRequest {
+  uint64 id = 1;
+}
+
+// The update began.
+message StartGatewayUpdateResponse {
+  Gateway gateway = 1;
 }

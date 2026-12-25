@@ -101,6 +101,8 @@ message ListPluginsResponse {
   repeated Plugin conversions = 2;
   // Those that an integration can use to compute variables from others.
   repeated Plugin transforms = 3;
+  // Those that a notifier can use to send messages.
+  repeated Plugin notifiers = 4;
 }
 
 // Asks for the integrations that the account may change.

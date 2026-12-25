@@ -1,0 +1,279 @@
+// The `notifications` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/alarm.proto";
+import "cokuyo/v1/integration.proto";
+import "cokuyo/v1/notification.proto";
+import "google/api/annotations.proto";
+
+// Manages who is told of the alarms of the tenant. All of it needs the permission
+// Tenant.
+service NotificationsService {
+  rpc ListNotifiers(ListNotifiersRequest) returns (ListNotifiersResponse) {
+    option (google.api.http) = {get: "/api/v1/notifications/notifiers"};
+  }
+  // INVALID_REQUEST when its settings are wrong.
+  rpc CreateNotifier(CreateNotifierRequest) returns (CreateNotifierResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications/notifiers"
+      body: "*"
+    };
+  }
+  rpc UpdateNotifier(UpdateNotifierRequest) returns (UpdateNotifierResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/notifications/notifiers/{id}"
+      body: "*"
+    };
+  }
+  // IN_USE while a rule uses it.
+  rpc DeleteNotifier(DeleteNotifierRequest) returns (DeleteNotifierResponse) {
+    option (google.api.http) = {delete: "/api/v1/notifications/notifiers/{id}"};
+  }
+  // Sends a test message to one address, and says what came of it.
+  rpc TestNotifier(TestNotifierRequest) returns (TestNotifierResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications/notifiers/{id}/test"
+      body: "*"
+    };
+  }
+
+  rpc ListNotificationGroups(ListNotificationGroupsRequest) returns (ListNotificationGroupsResponse) {
+    option (google.api.http) = {get: "/api/v1/notifications/groups"};
+  }
+  rpc CreateNotificationGroup(CreateNotificationGroupRequest) returns (CreateNotificationGroupResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications/groups"
+      body: "*"
+    };
+  }
+  rpc UpdateNotificationGroup(UpdateNotificationGroupRequest) returns (UpdateNotificationGroupResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/notifications/groups/{id}"
+      body: "*"
+    };
+  }
+  // IN_USE while a rule uses it.
+  rpc DeleteNotificationGroup(DeleteNotificationGroupRequest) returns (DeleteNotificationGroupResponse) {
+    option (google.api.http) = {delete: "/api/v1/notifications/groups/{id}"};
+  }
+
+  rpc ListNotificationRules(ListNotificationRulesRequest) returns (ListNotificationRulesResponse) {
+    option (google.api.http) = {get: "/api/v1/notifications/rules"};
+  }
+  // INVALID_REQUEST when a step is wrong. The field `items` of the error then has
+  // the steps that are. What a rule names, such as a folder, cannot be removed
+  // while it does.
+  rpc CreateNotificationRule(CreateNotificationRuleRequest) returns (CreateNotificationRuleResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications/rules"
+      body: "*"
+    };
+  }
+  // The same errors as to create one.
+  rpc UpdateNotificationRule(UpdateNotificationRuleRequest) returns (UpdateNotificationRuleResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/notifications/rules/{id}"
+      body: "*"
+    };
+  }
+  rpc DeleteNotificationRule(DeleteNotificationRuleRequest) returns (DeleteNotificationRuleResponse) {
+    option (google.api.http) = {delete: "/api/v1/notifications/rules/{id}"};
+  }
+}
+
+// Asks for the notifiers.
+message ListNotifiersRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of notifiers.
+message ListNotifiersResponse {
+  repeated Notifier notifiers = 1;
+  string next_cursor = 2;
+}
+
+// Creates a notifier.
+message CreateNotifierRequest {
+  string name = 1;
+  // The id of its plugin. It never changes.
+  string plugin = 2;
+  // The settings of its plugin, except the secrets.
+  repeated FieldValue settings = 3;
+  // Its secrets.
+  repeated SecretValue secrets = 4;
+}
+
+// The notifier is created.
+message CreateNotifierResponse {
+  Notifier notifier = 1;
+}
+
+// Changes a notifier. What is left out stays.
+message UpdateNotifierRequest {
+  uint64 id = 1;
+  // The revision of the notifier that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  // All its settings from now on, except the secrets.
+  FieldValues settings = 4;
+  // Only the secrets that change.
+  repeated SecretValue secrets = 5;
+}
+
+// The notifier is changed.
+message UpdateNotifierResponse {
+  Notifier notifier = 1;
+}
+
+// Removes a notifier.
+message DeleteNotifierRequest {
+  uint64 id = 1;
+  // The revision of the notifier that was seen. Left out, it is not checked whether
+  // somebody else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The notifier is removed.
+message DeleteNotifierResponse {}
+
+// Sends a test message through a notifier.
+message TestNotifierRequest {
+  uint64 id = 1;
+  // Where to send it, such as an email.
+  string address = 2;
+}
+
+// What came of the test message.
+message TestNotifierResponse {
+  // Why it was not sent. Left out when it was: the mail server or the program that
+  // gets it took it.
+  optional string error = 1;
+}
+
+// Asks for the notification groups.
+message ListNotificationGroupsRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of notification groups.
+message ListNotificationGroupsResponse {
+  repeated NotificationGroup groups = 1;
+  string next_cursor = 2;
+}
+
+// Creates a notification group.
+message CreateNotificationGroupRequest {
+  string name = 1;
+  // The ids of its users.
+  repeated uint64 accounts = 2;
+}
+
+// The group is created.
+message CreateNotificationGroupResponse {
+  NotificationGroup group = 1;
+}
+
+// Changes a notification group. What is left out stays.
+message UpdateNotificationGroupRequest {
+  uint64 id = 1;
+  // The revision of the group that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  // All its users from now on.
+  NotificationGroupAccounts accounts = 4;
+}
+
+// All the users of a notification group.
+message NotificationGroupAccounts {
+  repeated uint64 ids = 1;
+}
+
+// The group is changed.
+message UpdateNotificationGroupResponse {
+  NotificationGroup group = 1;
+}
+
+// Removes a notification group.
+message DeleteNotificationGroupRequest {
+  uint64 id = 1;
+  // The revision of the group that was seen. Left out, it is not checked whether
+  // somebody else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The group is removed.
+message DeleteNotificationGroupResponse {}
+
+// Asks for the notification rules.
+message ListNotificationRulesRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of notification rules.
+message ListNotificationRulesResponse {
+  repeated NotificationRule rules = 1;
+  string next_cursor = 2;
+}
+
+// Creates a notification rule.
+message CreateNotificationRuleRequest {
+  string name = 1;
+  // Whether it is in use. It is when this is left out.
+  optional bool enabled = 2;
+  AlarmSelection alarms = 3;
+  // Only alarms with this priority or a more urgent one. Any, when left out.
+  AlarmPriority min_priority = 4;
+  // Whether those who were told of an alarm are also told that it returned to
+  // normal.
+  bool tells_return = 5;
+  // The same, that somebody acknowledged it.
+  bool tells_acknowledgement = 6;
+  // In order. At least one.
+  repeated NotificationStep steps = 7;
+}
+
+// The rule is created.
+message CreateNotificationRuleResponse {
+  NotificationRule rule = 1;
+}
+
+// Changes a notification rule. What is left out stays.
+message UpdateNotificationRuleRequest {
+  uint64 id = 1;
+  // The revision of the rule that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional bool enabled = 4;
+  // All its alarms from now on.
+  AlarmSelection alarms = 5;
+  AlarmPriority min_priority = 6;
+  optional bool tells_return = 7;
+  optional bool tells_acknowledgement = 8;
+  // All its steps from now on.
+  NotificationSteps steps = 9;
+}
+
+// The rule is changed.
+message UpdateNotificationRuleResponse {
+  NotificationRule rule = 1;
+}
+
+// Removes a notification rule. The messages of the alarms that it told already are
+// still sent.
+message DeleteNotificationRuleRequest {
+  uint64 id = 1;
+  // The revision of the rule that was seen. Left out, it is not checked whether
+  // somebody else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The rule is removed.
+message DeleteNotificationRuleResponse {}

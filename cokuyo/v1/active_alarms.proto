@@ -1,0 +1,176 @@
+// Following the alarms that need attention, and acting on them, on the live
+// channel. How alarms are defined is in alarm.proto.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/alarm.proto";
+import "cokuyo/v1/error.proto";
+import "cokuyo/v1/events.proto";
+import "cokuyo/v1/namespace.proto";
+import "cokuyo/v1/values.proto";
+
+// Follows the alarms of a folder and of everything under it, except those that
+// are normal. The alarms that the account may not view are left out.
+//
+// After the reply, the first AlarmUpdate has the list as it is now, also when it
+// is empty, and the next ones have what changes in it. UnsubscribeRequest,
+// without ids, ends it.
+message SubscribeAlarmsRequest {
+  // As in SubscribeRequest.
+  uint32 subscription = 1;
+  // The root when left out.
+  FolderRef folder = 2;
+  // Only alarms with this priority or a higher one. All of them when left out.
+  AlarmPriority min_priority = 3;
+  // Whether to include the alarms that are shelved or out of service.
+  bool include_hidden = 4;
+}
+
+// The subscription is open.
+message SubscribeAlarmsResponse {}
+
+// Alarms of a subscription that changed. When one changes several times between
+// two sends, only how it is at the end is sent. An alarm may arrive before it is
+// stored.
+message AlarmUpdate {
+  uint32 subscription = 1;
+  // How each one is now. It replaces what the client had of that alarm.
+  repeated ActiveAlarm changed = 2;
+  // The ids of those that leave the list: they are normal now, they were shelved
+  // or taken out of service, their priority was lowered, or they are no longer in
+  // the folder.
+  repeated uint64 removed = 3;
+  // Whether more of the same update follows, because it did not fit in one
+  // message. The client has the first list in full only after the one without
+  // this.
+  bool more = 4;
+  // The folder that the client follows was removed, with everything in it. The
+  // subscription is over.
+  bool folder_removed = 5;
+}
+
+// An alarm that is not normal: it is active, or it returned to normal and nobody
+// has acknowledged it, or it is shelved or out of service.
+message ActiveAlarm {
+  uint64 alarm = 1;
+  // The id of its variable.
+  uint64 variable = 2;
+  // The path of its variable.
+  string path = 3;
+  AlarmPriority priority = 4;
+  // What operators read. The server builds it when the definition has none.
+  string message = 5;
+  // What the operator should do. Empty when the definition has none.
+  string response = 6;
+  // Left out when it is on the list only because it is shelved or out of service.
+  AlarmActivation activation = 7;
+  // Left out when it is not shelved.
+  AlarmShelving shelved = 8;
+  // Left out when it is in service.
+  AlarmOutOfService out_of_service = 9;
+}
+
+// One time that an alarm became active.
+message AlarmActivation {
+  // Its number: the batch where it began. Whoever acknowledges it says this
+  // number.
+  uint64 seq = 1;
+  // The value that caused it, with its time.
+  Value value = 2;
+  // The value it returned to normal with. Left out while it is active.
+  Value returned = 3;
+  // Left out when nobody has acknowledged it.
+  AlarmAcknowledgement acknowledged = 4;
+}
+
+// Who acknowledged an activation.
+message AlarmAcknowledgement {
+  EventAuthor by = 1;
+  // Empty when they wrote none.
+  string comment = 2;
+}
+
+// An alarm that somebody hid for a while. It does not show among the others nor
+// notify anybody.
+message AlarmShelving {
+  EventAuthor by = 1;
+  // When it comes back by itself.
+  int64 until_us = 2;
+  string reason = 3;
+}
+
+// An alarm that somebody turned off, for as long as it takes.
+message AlarmOutOfService {
+  EventAuthor by = 1;
+  string reason = 2;
+}
+
+// Does something to one or many alarms. Each one is done or not on its own.
+message ActOnAlarmsRequest {
+  oneof action {
+    AcknowledgeAlarms acknowledge = 1;
+    ShelveAlarms shelve = 2;
+    UnshelveAlarms unshelve = 3;
+    TakeAlarmsOutOfService take_out_of_service = 4;
+    PutAlarmsBackInService put_back_in_service = 5;
+  }
+}
+
+// Says that somebody has seen some alarms and takes care of them. It needs the
+// permission Acknowledge on the folder of each variable.
+message AcknowledgeAlarms {
+  repeated SeenAlarm alarms = 1;
+  optional string comment = 2;
+}
+
+// An alarm, as whoever acknowledges it saw it.
+message SeenAlarm {
+  uint64 alarm = 1;
+  // The `seq` of the activation that they saw. When the alarm became active again
+  // after that one, it is refused with CONFLICT.
+  uint64 seq = 2;
+}
+
+// Hides some alarms for a while. It needs the permission Shelve on the folder of
+// each variable. An alarm that is shelved already gets the new time and reason.
+message ShelveAlarms {
+  repeated uint64 alarms = 1;
+  // For how long. The setting `alarms.longest_shelving` of the tenant is the most.
+  uint64 duration_ms = 2;
+  string reason = 3;
+}
+
+// Shows some alarms that were shelved. It needs the permission Shelve.
+message UnshelveAlarms {
+  repeated uint64 alarms = 1;
+}
+
+// Turns some alarms off until somebody puts them back in service, such as while a
+// machine is repaired. It needs the permission EditAlarms on the folder of each
+// variable.
+message TakeAlarmsOutOfService {
+  repeated uint64 alarms = 1;
+  string reason = 2;
+}
+
+// Turns some alarms on again. It needs the permission EditAlarms.
+message PutAlarmsBackInService {
+  repeated uint64 alarms = 1;
+}
+
+// What became of each alarm.
+message ActOnAlarmsResponse {
+  // The batch from which it is stored.
+  uint64 seq = 1;
+  // One for each alarm of the request, in the same order.
+  repeated AlarmActionResult results = 2;
+}
+
+// What became of one alarm.
+message AlarmActionResult {
+  // Why it was not done. Left out when it was.
+  Error error = 1;
+  // Whether it was so already, as when somebody else had acknowledged it.
+  bool already_done = 2;
+}

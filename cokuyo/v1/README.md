@@ -9,16 +9,18 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `subscription.proto` | Following variables and folders. |
 | `namespace.proto` | The tree of folders and variables, and how to edit it. |
 | `alarm.proto` | How the alarms of a variable are defined. |
+| `active_alarms.proto` | Following the alarms that need attention, and acting on them. |
 | `publish.proto` | How plant gateways and External drivers send what they read. |
 | `history.proto` | The past values of variables. |
 | `events.proto` | What happened: alarms, the server itself, and the audit trail. |
 | `error.proto` | The error that both channels share. |
 | `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
-| `integration.proto` | Integrations, conversion profiles and the plugins that they use. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto` | The resources of the request channel. |
+| `integration.proto` | Integrations, conversion profiles and the plugins. |
+| `notification.proto` | Who is told of the alarms: notifiers, groups and rules. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto` | The resources of the request channel. |
 
-Single sign-on, screens, gateways, the list of active alarms and the rest of the
-administration are added as they are built.
+Single sign-on, screens, gateways and the rest of the administration are added as
+they are built.
 
 ## The live channel
 
@@ -32,13 +34,18 @@ One WebSocket at `/api/v1/live`, with one binary message in each frame.
 3. The server sends `Update` for each subscription, and `Ping` every 10 seconds,
    which the client answers with `Pong`.
 
-What each mode of a subscription gives:
+What each mode of a subscription to variables gives:
 
 | Mode | Gives | For |
 | --- | --- | --- |
 | `Latest` | The last value of each variable, at most every 100 ms or the interval chosen | Screens |
 | `Every` | Every stored change, in order, from a past batch if asked | Programs that count or copy |
 | `Commands` | Only new values to take to a device, whoever gave them, never merged | What takes values to a device |
+
+A subscription to alarms gives those of a folder that are not normal: first the
+whole list, in one or more `AlarmUpdate`, and then each one that changes, as it is
+now, at most every 100 ms. The client keeps them by id: it replaces those that
+arrive and drops those that leave.
 
 ## The request channel
 

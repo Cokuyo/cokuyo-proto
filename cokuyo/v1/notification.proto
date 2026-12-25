@@ -1,0 +1,139 @@
+// Who is told of the alarms, when, and through what.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/alarm.proto";
+import "cokuyo/v1/integration.proto";
+import "cokuyo/v1/namespace.proto";
+import "cokuyo/v1/values.proto";
+
+// A way to send messages, such as the mail server of the company.
+message Notifier {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other notifier has. Its status is in the variables of the
+  // folder with this name in /$system/notifiers.
+  string name = 3;
+  // The id of its plugin. Empty when a later release stored the notifier and this
+  // one cannot read it.
+  string plugin = 4;
+  // The settings of its plugin that were given. The rest have their default.
+  repeated FieldValue settings = 5;
+  // The keys of the secrets that it has.
+  repeated string secrets = 6;
+  NotifierStatus status = 7;
+  // How many rules use it.
+  uint32 used_by = 8;
+}
+
+// How a notifier is.
+message NotifierStatus {
+  NotifierState state = 1;
+  // Since when.
+  int64 since_us = 2;
+  // Why the last message was not sent. Left out when it works.
+  optional string error = 3;
+  // How many times it failed since the server started.
+  uint64 error_count = 4;
+}
+
+// The states of a notifier.
+enum NotifierState {
+  NOTIFIER_STATE_UNSPECIFIED = 0;
+  // Nothing says that it does not work. It may not have sent anything yet.
+  NOTIFIER_STATE_READY = 1;
+  // The last message could not be sent. It is tried again by itself.
+  NOTIFIER_STATE_ERROR = 2;
+}
+
+// Some users who are told together, such as those of a shift.
+message NotificationGroup {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other group has.
+  string name = 3;
+  // The ids of its users.
+  repeated uint64 accounts = 4;
+  // How many rules use it.
+  uint32 used_by = 5;
+  // Why it cannot be read, such as when a later release stored it. Left out when it
+  // can.
+  optional string error = 6;
+}
+
+// Which alarms are told, to whom, when and through what. Without a rule nothing
+// is sent.
+message NotificationRule {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other rule has.
+  string name = 3;
+  bool enabled = 4;
+  SelectedAlarms alarms = 5;
+  // Only alarms with this priority or a more urgent one.
+  AlarmPriority min_priority = 6;
+  // Whether those who were told of an alarm are also told that it returned to
+  // normal.
+  bool tells_return = 7;
+  // The same, that somebody acknowledged it.
+  bool tells_acknowledgement = 8;
+  // In order.
+  repeated NotificationStep steps = 9;
+  // Why it cannot be read, such as when a later release stored it. Left out when it
+  // can.
+  optional string error = 10;
+}
+
+// The alarms of a rule.
+message SelectedAlarms {
+  // Every alarm of the tenant. There are then no folders and no variables.
+  bool everything = 1;
+  repeated SelectedItem folders = 2;
+  repeated SelectedItem variables = 3;
+}
+
+// A folder or a variable of a rule. The rule keeps its id, so it follows one that
+// is renamed or moved.
+message SelectedItem {
+  uint64 id = 1;
+  // Its path now.
+  string path = 2;
+}
+
+// The alarms of a rule, to store.
+message AlarmSelection {
+  // Every alarm of the tenant. Then neither folders nor variables are given.
+  bool everything = 1;
+  // Those of these folders and of the ones inside them, also those created later.
+  repeated FolderRef folders = 2;
+  // Those of these variables.
+  repeated VariableRef variables = 3;
+}
+
+// One moment of a rule: whom to tell then, and through what.
+message NotificationStep {
+  // How long after the alarm became active. A step with a delay tells only of the
+  // alarms that are then still active and that nobody acknowledged. No step comes
+  // before the one that it follows.
+  uint64 delay_ms = 1;
+  // The id of the notifier.
+  uint64 notifier = 2;
+  // Users, by their ids. Each one is told only of the alarms in folders where they
+  // have the permission View, and of none while their account is not active. Only
+  // for a notifier whose addresses are emails, which is what users have.
+  repeated uint64 accounts = 3;
+  // Groups of users, by their ids.
+  repeated uint64 groups = 4;
+  // Fixed addresses, such as the URL of a webhook. They are told of every alarm of
+  // the rule.
+  repeated string addresses = 5;
+}
+
+// All the steps of a rule.
+message NotificationSteps {
+  repeated NotificationStep steps = 1;
+}

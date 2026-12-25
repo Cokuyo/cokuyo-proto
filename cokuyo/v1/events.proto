@@ -106,8 +106,9 @@ message Event {
   EventCategory category = 1;
   // What happened: `alarm_active`, `alarm_returned`, `alarm_acknowledged`,
   // `alarm_shelved`, `alarm_unshelved`, `alarm_out_of_service`,
-  // `alarm_back_in_service`, `write`, `write_delivered`, `setting_changed`, those
-  // that end in `_created`, `_changed` or `_removed` for a variable, a folder or an
+  // `alarm_back_in_service`, `alarm_escalated`, `notification_sent`,
+  // `notification_failed`, `write`, `write_delivered`, `setting_changed`, those that
+  // end in `_created`, `_changed` or `_removed` for a variable, a folder or an
   // object, and others, such as `login` or `history_exported`. Those of the server
   // itself are `tenant_started`, `integration_started`, `integration_stopped`,
   // `integration_failed`, `disk_almost_full`, `disk_has_space`, `log_too_big`,
@@ -132,7 +133,7 @@ message Event {
   AlarmPriority priority = 10;
   // What people read of an alarm.
   string message = 11;
-  // What it is about, when it is not in the tree.
+  // What it is about, when it is not in the tree. Of a notification, its rule.
   EventObject object = 12;
   // What there was before, as JSON: the value of a write, such as `21.5`, or the
   // variable or the settings that were changed. Empty when there was nothing.
@@ -145,7 +146,8 @@ message Event {
   optional ErrorCode refused = 16;
   // How many times the same was refused, when it is told only once.
   uint32 times = 17;
-  // Why the device did not take a write. Empty when it did.
+  // Why the device did not take a write, or why a notification was not sent. Empty
+  // when it did, or when it was.
   string failure = 18;
   // The seq of its batch. It says what came first, also between the two journals.
   uint64 seq = 19;

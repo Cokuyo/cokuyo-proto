@@ -1,15 +1,16 @@
-// What an integration and a conversion profile are, and the plugins that they
-// use.
+// What an integration and a conversion profile are, and the plugins that they and
+// the notifiers use.
 syntax = "proto3";
 
 package cokuyo.v1;
 
 import "cokuyo/v1/values.proto";
 
-// A plugin that this server has: a kind of driver, a kind of transform, or a kind
-// of step of the conversion profiles.
+// A plugin that this server has: a kind of driver, a kind of transform, a kind of
+// step of the conversion profiles, or a kind of notifier.
 message Plugin {
-  // The name that an integration or a step gives, such as "raspberry-pi-pins".
+  // The name that an integration, a step or a notifier gives, such as
+  // "raspberry-pi-pins".
   string id = 1;
   // Its name, for people.
   string name = 2;
@@ -18,7 +19,7 @@ message Plugin {
   // Its settings. It says all that is needed to show them, so a client does not
   // have to know which plugins a server has.
   repeated FormField settings = 4;
-  // Its own columns in the table of points. A conversion has none.
+  // Its own columns in the table of points. Only drivers and transforms have some.
   repeated FormField columns = 5;
   // Why it cannot be used in this server, such as on another operating system.
   // Left out when it can.
@@ -27,6 +28,21 @@ message Plugin {
   // program that uses an SDK with the token of the integration. Only their points
   // choose an access and may name a pattern.
   bool external = 7;
+  // What the addresses are that a notifier sends to. Only of a notifier.
+  AddressKind address_kind = 8;
+}
+
+// What the addresses of a notifier are.
+enum AddressKind {
+  ADDRESS_KIND_UNSPECIFIED = 0;
+  // Emails. Every user has one.
+  ADDRESS_KIND_EMAIL = 1;
+  // URLs that start with http:// or https://.
+  ADDRESS_KIND_URL = 2;
+  // Phone numbers, with the code of the country, such as +34600111222.
+  ADDRESS_KIND_PHONE = 3;
+  // Any other text, such as the id of a chat.
+  ADDRESS_KIND_OTHER = 4;
 }
 
 // One field of the settings of a plugin.

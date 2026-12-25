@@ -86,6 +86,8 @@ message CreateGatewayRequest {
   // The path of the folder where its integrations may write, such as "/north". It
   // must exist, and cannot be the root.
   string folder_path = 2;
+  // 1 GB, and dropping the oldest values, for what is left out.
+  BufferSettings buffer = 3;
 }
 
 // The gateway is added.
@@ -103,6 +105,8 @@ message UpdateGatewayRequest {
   optional uint64 revision = 2;
   optional string name = 3;
   optional string folder_path = 4;
+  // What is left out of it, or is zero, stays too.
+  BufferSettings buffer = 5;
 }
 
 // The gateway is changed.

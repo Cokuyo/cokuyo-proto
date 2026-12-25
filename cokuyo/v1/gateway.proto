@@ -4,6 +4,7 @@ syntax = "proto3";
 package cokuyo.v1;
 
 import "cokuyo/v1/integration.proto";
+import "cokuyo/v1/publish.proto";
 
 // A small computer at a plant that runs integrations there, for a server that is
 // somewhere else.
@@ -27,6 +28,34 @@ message Gateway {
   // waiting.
   optional int64 code_expires_us = 8;
   GatewayStatus status = 9;
+  BufferSettings buffer = 10;
+}
+
+// How a gateway keeps on disk what its server does not have yet.
+message BufferSettings {
+  // The most that it takes, in bytes.
+  uint64 max_bytes = 1;
+  // What it throws away when that is full.
+  BufferDrop drop = 2;
+}
+
+// What a gateway throws away when its buffer is full.
+enum BufferDrop {
+  BUFFER_DROP_UNSPECIFIED = 0;
+  // The oldest values, as many as it needs.
+  BUFFER_DROP_OLDEST = 1;
+  // All that it has, except the latest value of each variable.
+  BUFFER_DROP_ALL = 2;
+}
+
+// How full the buffer of a gateway is.
+message BufferStatus {
+  // What it takes on disk, in bytes.
+  uint64 bytes = 1;
+  // How many readings it has.
+  uint64 readings = 2;
+  // The time of the oldest one, more or less. Left out when there is none.
+  optional int64 oldest_us = 3;
 }
 
 // How a gateway is.
@@ -43,6 +72,8 @@ message GatewayStatus {
   bool outdated = 4;
   // The plugins that it had then.
   repeated GatewayPlugin plugins = 5;
+  // Left out when that is not known.
+  BufferStatus buffer = 6;
 }
 
 // A plugin that a gateway has.
@@ -78,6 +109,8 @@ message GatewaySettings {
   repeated uint64 removed = 4;
   // Whether more of the same change follows in the next message.
   bool more = 5;
+  // How to keep what the server does not have yet. Left out when it did not change.
+  BufferSettings buffer = 6;
 }
 
 // An integration, with all that a gateway needs to run it.
@@ -97,6 +130,17 @@ message GatewayIntegration {
   repeated GatewayPoint points = 9;
   // Those that its points use.
   repeated GatewayProfile profiles = 10;
+  // Only for a transform. Another number when what it remembers here is no longer of
+  // use, because a person made it start again or it ran somewhere else.
+  uint64 memory_start = 11;
+  // Only for a transform. What it remembers, as the server has it. The gateway goes
+  // on with its own when it has the same `memory_start` and a greater count.
+  TransformMemory memory = 12;
+  // Only for a transform. Another number each time that a person enables it again:
+  // it does not count what happened until then.
+  uint64 enabled_again = 13;
+  // Whether `memory` is of before `enabled_again`.
+  bool memory_is_older = 14;
 }
 
 // One row of the table of points of an integration.
@@ -144,6 +188,8 @@ message GatewayReport {
   // Those that changed since the report before. The first one of a connection has
   // all of them.
   repeated GatewayIntegrationReport integrations = 2;
+  // Left out when it is the same as in the report before.
+  BufferStatus buffer = 3;
 }
 
 // How an integration is in its gateway.

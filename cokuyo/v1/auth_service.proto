@@ -3,6 +3,7 @@ syntax = "proto3";
 
 package cokuyo.v1;
 
+import "cokuyo/v1/account.proto";
 import "cokuyo/v1/live.proto";
 import "cokuyo/v1/role.proto";
 import "google/api/annotations.proto";
@@ -77,6 +78,13 @@ service AuthService {
   }
   rpc GetCurrentAccount(GetCurrentAccountRequest) returns (GetCurrentAccountResponse) {
     option (google.api.http) = {get: "/api/v1/auth/me"};
+  }
+  // Only for a person: INVALID_REQUEST for a program.
+  rpc ChangePreferences(ChangePreferencesRequest) returns (ChangePreferencesResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/auth/preferences"
+      body: "*"
+    };
   }
 }
 
@@ -226,4 +234,30 @@ message GetCurrentAccountResponse {
   Permissions permissions = 4;
   // Whether the password must be changed before anything else.
   bool must_change_password = 5;
+  // What a person logs in with. Left out for a program.
+  optional string email = 6;
+  // Its roles.
+  repeated CurrentRole roles = 7;
+  // What the person chose. Left out for a program.
+  Preferences preferences = 8;
+  // The fewest characters of a new password.
+  uint32 password_length = 9;
 }
+
+// A role of whoever is logged in.
+message CurrentRole {
+  oneof role {
+    BuiltInRole built_in = 1;
+    // The name of one that the administrators created.
+    string custom = 2;
+  }
+}
+
+// Changes how the person who asks wants to see Cokuyo.
+message ChangePreferencesRequest {
+  // All of them from now on: what is left out is as if they had never chosen it.
+  Preferences preferences = 1;
+}
+
+// It is changed.
+message ChangePreferencesResponse {}

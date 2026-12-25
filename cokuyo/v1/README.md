@@ -63,7 +63,7 @@ it means is in `google/api/http.proto`, copied from
   in the query. A repeated one is written several times, and one inside another
   has a dot, such as `folder.path=/north`. An enum is written with its whole name
   or only with what tells its values apart: `mode=HISTORY_READ_MODE_RAW` or
-  `mode=raw`.
+  `mode=raw`. A yes or no is `true` or `false`.
 - What fails has an HTTP status and an `Error` as its body.
 - Lists come in pages: `page_size` and `cursor` in the request, `next_cursor` in
   the response, empty in the last page.

@@ -7,14 +7,17 @@ import "cokuyo/v1/namespace.proto";
 import "google/api/annotations.proto";
 
 // Reads and edits the tree, for scripts without a WebSocket, and imports and
-// exports it as YAML. The messages of the first three are those of the live
-// channel.
+// exports it as YAML. The messages of Browse, DescribeVariables and
+// EditNamespace are those of the live channel.
 service NamespaceService {
   rpc Browse(BrowseRequest) returns (BrowseResponse) {
     option (google.api.http) = {get: "/api/v1/namespace"};
   }
   rpc DescribeVariables(DescribeVariablesRequest) returns (DescribeVariablesResponse) {
     option (google.api.http) = {get: "/api/v1/namespace/variables"};
+  }
+  rpc FindVariables(FindVariablesRequest) returns (FindVariablesResponse) {
+    option (google.api.http) = {get: "/api/v1/namespace/find"};
   }
   rpc EditNamespace(EditNamespaceRequest) returns (EditNamespaceResponse) {
     option (google.api.http) = {
@@ -60,16 +63,35 @@ message ImportNamespaceRequest {
   string folder = 1;
   // The folders and variables.
   string yaml = 2;
+  // Says what the import would do, or why it would be refused, and changes nothing.
+  // It is as the tree is now: when it is done later, it may be another thing.
+  bool only_check = 3;
 }
 
-// The import is stored.
+// The import is stored, or was only checked.
 message ImportNamespaceResponse {
-  // The batch it is in. When it changed nothing, the last one.
+  // The batch it is in. When it changed nothing, the last one. Zero when it was only
+  // checked.
   uint64 seq = 1;
   // How many folders it created or changed.
   uint32 folders = 2;
   // How many variables it created or changed.
   uint32 variables = 3;
+  // How many of those variables it created.
+  uint32 created_variables = 4;
+  // The first 100 folders and variables that it creates or changes, when it was only
+  // checked.
+  repeated ImportedItem items = 5;
+}
+
+// A folder or a variable that an import creates or changes.
+message ImportedItem {
+  string path = 1;
+  // The variable as it would be, without an id when it would be a new one. Left out
+  // when it is a folder.
+  Variable variable = 2;
+  // Whether it is there already, and changes.
+  bool exists = 3;
 }
 
 // Gives part of the tree as YAML, in the format that ImportNamespace takes.

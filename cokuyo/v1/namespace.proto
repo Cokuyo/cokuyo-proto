@@ -112,6 +112,8 @@ message BrowseRequest {
   uint32 page_size = 2;
   // The next_cursor of the page before. Empty for the first one.
   string cursor = 3;
+  // Gives only the folders, as a tree needs.
+  bool only_folders = 4;
 }
 
 // A page of a folder: first its folders and then its variables, both by name.
@@ -123,6 +125,76 @@ message BrowseResponse {
   repeated Variable variables = 2;
   // What to send for the next page. Empty in the last one.
   string next_cursor = 3;
+  // How much there is directly in each of `folders`, in the same order.
+  repeated FolderCount counts = 4;
+}
+
+// How much there is directly in a folder, of what the account may view.
+message FolderCount {
+  uint32 folders = 1;
+  uint32 variables = 2;
+}
+
+// Finds variables and puts them in order, for a table or a search.
+//
+// It gives only their ids, all at once, so that a client asks for the definitions and
+// the values of those it shows and no more. The order is that of the moment of the
+// request: a client that wants another one asks again.
+message FindVariablesRequest {
+  // The folder to look in. The root when left out.
+  FolderRef folder = 1;
+  // Looks also in the folders inside it.
+  bool recursive = 2;
+  // Only those with these words, in capitals or not. Each word must be in the path of
+  // the variable from `folder` on, and one of them at least in its own name.
+  string text = 3;
+  // Only those in one of these states. In any when left out.
+  repeated VariableState states = 4;
+  // Only those whose value is not good for one of these reasons. With `states`, those
+  // that match either.
+  repeated Reason reasons = 5;
+  VariableOrder order = 6;
+  // From the last one to the first. A variable without a value is still the last one
+  // when they are ordered by its time.
+  bool descending = 7;
+  // The most ids to give, up to 100,000, which is also the most when it is 0.
+  uint32 limit = 8;
+}
+
+// How the value of a variable is.
+enum VariableState {
+  VARIABLE_STATE_UNSPECIFIED = 0;
+  // Its quality is good.
+  VARIABLE_STATE_GOOD = 1;
+  // Its quality is uncertain.
+  VARIABLE_STATE_UNCERTAIN = 2;
+  // Its quality is bad.
+  VARIABLE_STATE_BAD = 3;
+  // It has had no value yet.
+  VARIABLE_STATE_EMPTY = 4;
+}
+
+// How to order variables. Those that are equal go by place.
+enum VariableOrder {
+  VARIABLE_ORDER_UNSPECIFIED = 0;
+  // By folder, as in the tree, and by name in each one. It is the default.
+  VARIABLE_ORDER_PLACE = 1;
+  // By name, whatever their folder.
+  VARIABLE_ORDER_NAME = 2;
+  // The good ones, the uncertain ones, the bad ones and those without a value, and
+  // together those with the same reason.
+  VARIABLE_ORDER_STATE = 3;
+  // By the time of their value, the oldest first.
+  VARIABLE_ORDER_TIME = 4;
+}
+
+// The variables that match, in order.
+message FindVariablesResponse {
+  repeated uint64 ids = 1;
+  // How many match, also those that did not fit in `limit`.
+  uint32 total = 2;
+  // When it was looked at, by the clock of the server.
+  int64 time_us = 3;
 }
 
 // Gives the path and the definition of some variables, such as those of a view,

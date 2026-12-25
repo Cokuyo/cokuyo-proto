@@ -22,6 +22,24 @@ message User {
   uint64 revision = 7;
 }
 
+// How a person wants to see Cokuyo, in any browser where they log in.
+message Preferences {
+  // The language of the web app and of the emails, as in "es" or "es-MX". Left out
+  // when they chose none: it is then that of the browser.
+  optional string language = 1;
+  // That of the device when left out.
+  Theme theme = 2;
+}
+
+// The colors of the web app.
+enum Theme {
+  THEME_UNSPECIFIED = 0;
+  // Dark text on a light background.
+  THEME_LIGHT = 1;
+  // Light text on a dark background.
+  THEME_DARK = 2;
+}
+
 // A program.
 message ServiceAccount {
   // It never changes, and no other account of the tenant ever has it.

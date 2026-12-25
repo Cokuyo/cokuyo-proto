@@ -11,7 +11,7 @@ import "google/api/annotations.proto";
 //
 // An integration can be seen, changed and removed by whoever has the permission
 // EditIntegrations in the folder of every variable that it gives or takes to its
-// device, and View in those of the inputs of a transform. To save one, they also
+// device, and View in those that it only reads. To save one, they also
 // need Write where it gives or takes values, and EditVariables where new variables
 // are created: nobody gives an integration more than they may do themselves.
 service IntegrationsService {
@@ -43,6 +43,16 @@ service IntegrationsService {
   }
   rpc DeleteIntegration(DeleteIntegrationRequest) returns (DeleteIntegrationResponse) {
     option (google.api.http) = {delete: "/api/v1/integrations/{id}"};
+  }
+  // Gives an External driver a new token, in place of the one it had, which stops
+  // working at once. Whoever asks for it needs the same permissions as to save the
+  // driver.
+  rpc CreateIntegrationToken(CreateIntegrationTokenRequest) returns (CreateIntegrationTokenResponse) {
+    option (google.api.http) = {post: "/api/v1/integrations/{id}/token"};
+  }
+  // Removes the token of an External driver. Its program is disconnected at once.
+  rpc DeleteIntegrationToken(DeleteIntegrationTokenRequest) returns (DeleteIntegrationTokenResponse) {
+    option (google.api.http) = {delete: "/api/v1/integrations/{id}/token"};
   }
   // Makes a transform forget all that it remembers, such as the total of a
   // totalizer, and start again with what its inputs have now. INVALID_REQUEST for
@@ -134,6 +144,10 @@ message CreateIntegrationRequest {
 // The integration is created.
 message CreateIntegrationResponse {
   Integration integration = 1;
+  // The token of an External driver, which its program gives to the SDK. It is
+  // given here and never again. Left out for any other integration, and when it
+  // could not be made: CreateIntegrationToken gives another one.
+  string token = 2;
 }
 
 // Changes an integration. What is left out stays. It starts again with the
@@ -170,6 +184,25 @@ message DeleteIntegrationRequest {
 
 // The integration is removed.
 message DeleteIntegrationResponse {}
+
+// Asks for a new token of an External driver.
+message CreateIntegrationTokenRequest {
+  uint64 id = 1;
+}
+
+// The driver has a new token.
+message CreateIntegrationTokenResponse {
+  // It is given here and never again.
+  string token = 1;
+}
+
+// Removes the token of an External driver.
+message DeleteIntegrationTokenRequest {
+  uint64 id = 1;
+}
+
+// The token does not work any more.
+message DeleteIntegrationTokenResponse {}
 
 // Makes a transform start again.
 message ResetIntegrationMemoryRequest {

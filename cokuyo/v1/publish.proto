@@ -13,6 +13,8 @@ import "cokuyo/v1/values.proto";
 // the last one it stored, also after a restart. So nothing is counted twice
 // after a cut: Welcome tells the last one stored, the client forgets everything
 // up to it, and goes on with the next number.
+//
+// It has at most 10000 readings.
 message Publish {
   uint64 number = 1;
   // Whether these are old values, kept during an outage. They go to the log and
@@ -81,7 +83,8 @@ message Stored {
 
 // A Publish is not stored, and neither is any that was sent after it. When the
 // error is retryable, the client sends all of them again, in order, from this
-// one.
+// one. Otherwise it forgets this one, whose number is then of the next, and sends
+// the rest again.
 message NotStored {
   // The number of the Publish.
   uint64 number = 1;

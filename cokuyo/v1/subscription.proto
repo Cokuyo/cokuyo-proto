@@ -44,6 +44,11 @@ message Every {
 // Only new values to take to a device, whoever gave them, stored, in order and
 // never merged. It is for a plant gateway or an External driver, which decides
 // which ones reach the device and answers each one with a WriteResult.
+//
+// An External driver says with it what it takes to its device. While its program
+// is away, whoever writes one of these variables is refused with DRIVER_OFFLINE.
+// What the program does not take again within 30 seconds of connecting is
+// forgotten.
 message Commands {}
 
 // The subscription is open for the variables without an error.

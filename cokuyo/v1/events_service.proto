@@ -1,0 +1,24 @@
+// The `events` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/events.proto";
+import "google/api/annotations.proto";
+
+// Searches and downloads what happened, and checks that nobody changed it.
+service EventsService {
+  rpc ReadEvents(ReadEventsRequest) returns (ReadEventsResponse) {
+    option (google.api.http) = {get: "/api/v1/events"};
+  }
+  // The body of the response is the file itself.
+  rpc ExportEvents(ExportEventsRequest) returns (ExportEventsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/events/export"
+      response_body: "file"
+    };
+  }
+  rpc VerifyEvents(VerifyEventsRequest) returns (VerifyEventsResponse) {
+    option (google.api.http) = {get: "/api/v1/events/verification"};
+  }
+}

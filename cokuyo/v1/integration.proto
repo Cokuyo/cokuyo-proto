@@ -6,8 +6,8 @@ package cokuyo.v1;
 
 import "cokuyo/v1/values.proto";
 
-// A plugin that this server has: a kind of driver, or a kind of step of the
-// conversion profiles.
+// A plugin that this server has: a kind of driver, a kind of transform, or a kind
+// of step of the conversion profiles.
 message Plugin {
   // The name that an integration or a step gives, such as "raspberry-pi-pins".
   string id = 1;
@@ -112,7 +112,8 @@ message FieldValues {
   repeated FieldValue values = 1;
 }
 
-// An integration: a driver of this server at work.
+// An integration at work: a driver, which connects variables to a device, or a
+// transform, which computes variables from others.
 message Integration {
   uint64 id = 1;
   // It is another number after each change. See the README.
@@ -130,17 +131,20 @@ message Integration {
   repeated FieldValue settings = 6;
   // The keys of the secrets that it has.
   repeated string secrets = 7;
-  // How fast it writes to its device.
+  // How fast it writes to its device. A transform has none, so it cannot be
+  // changed.
   WritePace pace = 8;
   // How many points it has.
   uint32 point_count = 9;
   // Its table of points. Empty in a list of integrations.
   repeated IntegrationPoint points = 10;
-  // Whether it gives values to some variable.
+  // Whether it gives to some variable the values of a device.
   bool reads = 11;
   // Whether it takes the values of some variable to its device.
   bool writes = 12;
   IntegrationStatus status = 13;
+  // Whether it computes the values of some variable from others.
+  bool computes = 14;
 }
 
 // How fast an integration writes to its device. It always sends one write at a
@@ -172,11 +176,12 @@ message IntegrationPoint {
 // One row of the table of points, to store.
 message NewPoint {
   // Its variable. When there is none with this path, it is created with the type
-  // that the point gives, and also the folders that lead to it.
+  // that the point gives, and also the folders that lead to it. The inputs of a
+  // transform must exist.
   VariableRef variable = 1;
-  // Its conversion profile, if it has one.
+  // Its conversion profile, if it has one. Only for a driver.
   optional uint64 conversion_profile = 2;
-  // What reaches the device when more values arrive than fit.
+  // What reaches the device when more values arrive than fit. Only for a driver.
   WriteMode write_mode = 3;
   // The columns of the plugin.
   repeated FieldValue columns = 4;
@@ -209,6 +214,10 @@ enum PointDirection {
   POINT_DIRECTION_TO_DEVICE = 2;
   // Both: it is written, and read back.
   POINT_DIRECTION_BOTH = 3;
+  // From the variable to the transform, which only reads it.
+  POINT_DIRECTION_INPUT = 4;
+  // From the transform to the variable.
+  POINT_DIRECTION_OUTPUT = 5;
 }
 
 // How an integration is.

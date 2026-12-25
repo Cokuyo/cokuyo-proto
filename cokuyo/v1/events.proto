@@ -1,0 +1,301 @@
+// What happened in a tenant: alarms, the state of the server, and the audit trail.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/alarm.proto";
+import "cokuyo/v1/error.proto";
+import "cokuyo/v1/history.proto";
+
+// What an event is about.
+enum EventCategory {
+  EVENT_CATEGORY_UNSPECIFIED = 0;
+  // The state of an alarm changed. It is read with View on the variable.
+  EVENT_CATEGORY_ALARM = 1;
+  // The state of the server and its parts. It is read with View on its path, or
+  // with Tenant when it is of the whole tenant.
+  EVENT_CATEGORY_SYSTEM = 2;
+  // Writes of people and programs, and what became of them. This one and those
+  // after it are the audit trail, which is read with Audit.
+  EVENT_CATEGORY_ACTION = 3;
+  // What is configured, such as variables, integrations, users and roles.
+  EVENT_CATEGORY_CONFIGURATION = 4;
+  // Logins, tokens, exports and downloads.
+  EVENT_CATEGORY_ACCESS = 5;
+}
+
+// The two journals that keep the events. Each one is a chain, in which every entry
+// carries the hash of the one before.
+enum EventJournal {
+  EVENT_JOURNAL_UNSPECIFIED = 0;
+  // Alarms and the state of the server.
+  EVENT_JOURNAL_OPERATION = 1;
+  // The audit trail.
+  EVENT_JOURNAL_AUDIT = 2;
+}
+
+// Who did something.
+enum EventAuthorKind {
+  EVENT_AUTHOR_KIND_UNSPECIFIED = 0;
+  // A person.
+  EVENT_AUTHOR_KIND_USER = 1;
+  // A program.
+  EVENT_AUTHOR_KIND_SERVICE_ACCOUNT = 2;
+  // A driver, a transform or an External driver.
+  EVENT_AUTHOR_KIND_INTEGRATION = 3;
+  // Whoever maintains the server on its own machine, without logging in.
+  EVENT_AUTHOR_KIND_LOCAL_ADMINISTRATOR = 4;
+  // Staff who run the Cokuyo cloud.
+  EVENT_AUTHOR_KIND_PLATFORM_ADMINISTRATOR = 5;
+  // Somebody who did not prove who they are, as in a failed login.
+  EVENT_AUTHOR_KIND_UNIDENTIFIED = 6;
+  // The server itself.
+  EVENT_AUTHOR_KIND_SYSTEM = 7;
+}
+
+// From where something was done.
+enum EventPlace {
+  EVENT_PLACE_UNSPECIFIED = 0;
+  EVENT_PLACE_WEB = 1;
+  // A control room screen.
+  EVENT_PLACE_SCREEN = 2;
+  EVENT_PLACE_CLI = 3;
+  EVENT_PLACE_SDK = 4;
+  // The REST API, called directly.
+  EVENT_PLACE_REST = 5;
+  // In the server, as most integrations.
+  EVENT_PLACE_SERVER = 6;
+  // In a plant gateway.
+  EVENT_PLACE_GATEWAY = 7;
+  // In a program outside Cokuyo, as an External driver.
+  EVENT_PLACE_EXTERNAL = 8;
+}
+
+// Who did something, and from where.
+message EventAuthor {
+  EventAuthorKind kind = 1;
+  // The id of the account or of the integration. Left out when it has none.
+  optional uint64 id = 2;
+  // The name of the account then, that of the integration now, or the user of the
+  // machine. Empty when it is not known.
+  string name = 3;
+  EventPlace place = 4;
+  // The network address. Empty when there is none.
+  string address = 5;
+  // The id of the screen or of the plant gateway.
+  optional uint64 place_id = 6;
+  // The name of the screen then.
+  string place_name = 7;
+}
+
+// Something that is not in the tree, such as an integration or a setting.
+message EventObject {
+  // What it is: `integration`, `conversion_profile`, `view`, `notification_rule`,
+  // `notification_group`, `notifier`, `setting`, `role`, `user`, `service_account`, or
+  // `account` for the login or the token of any of these two.
+  string kind = 1;
+  // Its id. Left out for a setting.
+  optional uint64 id = 2;
+  // Its name then, the email of a user, or the key of the setting, such as
+  // `history.raw_retention`.
+  string name = 3;
+}
+
+// Something that happened.
+message Event {
+  EventCategory category = 1;
+  // What happened: `alarm_active`, `alarm_returned`, `alarm_acknowledged`,
+  // `alarm_shelved`, `alarm_unshelved`, `alarm_out_of_service`,
+  // `alarm_back_in_service`, `write`, `write_delivered`, `setting_changed`, those
+  // that end in `_created`, `_changed` or `_removed` for a variable, a folder or an
+  // object, and others, such as `login` or `history_exported`. Those of the server
+  // itself are `tenant_started`, `integration_started`, `integration_stopped`,
+  // `integration_failed`, `disk_almost_full`, `disk_has_space`, `log_too_big`,
+  // `log_size_normal` and `log_trimmed_at_limit`. A server may have more than a
+  // client knows.
+  string kind = 2;
+  // When the server stored it.
+  int64 time_us = 3;
+  // When it happened, if that is not the same: the time of the value of an alarm,
+  // or that of a login.
+  optional int64 happened_us = 4;
+  EventAuthor author = 5;
+  // The path that it is about, as it was then. Empty when it is about none.
+  string path = 6;
+  // The id of the variable.
+  optional uint64 variable = 7;
+  // The id of the folder.
+  optional uint64 folder = 8;
+  // The id of the alarm.
+  optional uint64 alarm = 9;
+  // Of an alarm.
+  AlarmPriority priority = 10;
+  // What people read of an alarm.
+  string message = 11;
+  // What it is about, when it is not in the tree.
+  EventObject object = 12;
+  // What there was before, as JSON: the value of a write, such as `21.5`, or the
+  // variable or the settings that were changed. Empty when there was nothing.
+  string before = 13;
+  // What there is after it, in the same way. Of an alarm, the value it had.
+  string after = 14;
+  // The rest, as a JSON object that depends on `kind`. Empty when there is none.
+  string details = 15;
+  // Why it was refused. Left out when it was done.
+  optional ErrorCode refused = 16;
+  // How many times the same was refused, when it is told only once.
+  uint32 times = 17;
+  // Why the device did not take a write. Empty when it did.
+  string failure = 18;
+  // The seq of its batch. It says what came first, also between the two journals.
+  uint64 seq = 19;
+  EventJournal journal = 20;
+  // Its place in the chain of its journal, from 1.
+  uint64 number = 21;
+  // Its hash there: SHA-256, in hexadecimal.
+  string hash = 22;
+}
+
+// Which events come first.
+enum EventOrder {
+  EVENT_ORDER_UNSPECIFIED = 0;
+  // The newest, which is what a request gives when it does not say.
+  EVENT_ORDER_NEWEST_FIRST = 1;
+  EVENT_ORDER_OLDEST_FIRST = 2;
+}
+
+// Searches what happened.
+//
+// It gives only the events that the account may read, and it is refused only when it
+// asks for a category of the audit trail without the permission Audit. What is about
+// something that was removed is read by whoever sees the whole tree.
+message ReadEventsRequest {
+  // The first moment, written as in ReadHistory. Since there are any when left out.
+  string from = 1;
+  // The moment after the last one. Now when left out.
+  string to = 2;
+  // The time zone of `from` and `to`. That of the tenant when left out.
+  string time_zone = 3;
+  // Of any of these. All those that the account may read when left out.
+  repeated EventCategory categories = 4;
+  // Of any of these kinds.
+  repeated string kinds = 5;
+  // About this folder and everything in it, or about this variable. What moved is
+  // where it is now, and what was removed where it was.
+  string path = 6;
+  // Alarms with this priority or a higher one.
+  AlarmPriority min_priority = 7;
+  // Of the account with this id.
+  optional uint64 account = 8;
+  // Of the integration with this id.
+  optional uint64 integration = 9;
+  EventOrder order = 10;
+  // How many at most: 100 when left out, and up to 1,000.
+  uint32 page_size = 11;
+  // The `next_cursor` of the page before. The rest of the request must be the same.
+  string cursor = 12;
+}
+
+// The events.
+message ReadEventsResponse {
+  repeated Event events = 1;
+  // For the next page. Empty in the last one. A page may have few events, or none,
+  // and not be the last.
+  string next_cursor = 2;
+  // The time zone of `from` and `to`, such as `America/Bogota`, to show the times in it.
+  string time_zone = 3;
+}
+
+// Downloads what ReadEvents would give, as one file of any size, the oldest first.
+//
+// Each row has the fields of an Event as columns: `time` and `happened` in UTC,
+// `category`, `kind`, `author`, `author_kind`, `author_id`, `place`, `address`,
+// `path`, `variable`, `folder`, `alarm`, `priority`, `message`, `object_kind`,
+// `object_id`, `object`, `before`, `after`, `details`, `refused`, `times`, `failure`,
+// `seq`, `journal`, `number` and `hash`.
+//
+// It leaves an entry in the audit trail.
+message ExportEventsRequest {
+  // The first moment, written as in ReadHistory. Since there are any when left out.
+  string from = 1;
+  // The moment after the last one. Now when left out.
+  string to = 2;
+  // The time zone of `from` and `to`. That of the tenant when left out.
+  string time_zone = 3;
+  // Of any of these. All those that the account may read when left out.
+  repeated EventCategory categories = 4;
+  // Of any of these kinds.
+  repeated string kinds = 5;
+  // About this folder and everything in it, or about this variable. What moved is
+  // where it is now, and what was removed where it was.
+  string path = 6;
+  // Alarms with this priority or a higher one.
+  AlarmPriority min_priority = 7;
+  // Of the account with this id.
+  optional uint64 account = 8;
+  // Of the integration with this id.
+  optional uint64 integration = 9;
+  HistoryFormat format = 10;
+}
+
+// The download.
+message ExportEventsResponse {
+  // The file.
+  bytes file = 1;
+}
+
+// Checks that nobody changed or took out an entry of a journal.
+//
+// Each entry has the hash of the one before, so a change breaks the chain. Whoever
+// can write on the disk could make the whole chain again: that is found only with a
+// `last` that was kept somewhere else, given here as `after`.
+//
+// One request checks a part of the chain. While `complete` is false and there is no
+// problem, the next one goes on, with `last` as its `after`.
+message VerifyEventsRequest {
+  // The audit trail when left out, which needs the permission Audit. The other one
+  // needs Tenant.
+  EventJournal journal = 1;
+  // An entry, as `last` tells it: the chain must have it, and is checked from it.
+  // From the first entry that is kept when left out.
+  string after = 2;
+}
+
+// What was found.
+message VerifyEventsResponse {
+  // From which entry it was checked, as in `last`. When it is not the one that was
+  // asked for, that one is no longer kept.
+  string after = 1;
+  // How many entries were checked.
+  uint64 entries = 2;
+  // The last one that is good: its number, `_` and its hash.
+  string last = 3;
+  // When the server stored it. Left out when no entry was checked.
+  optional int64 last_us = 4;
+  // Whether that is the end of the chain.
+  bool complete = 5;
+  // The first thing that is wrong. Nothing is checked after it.
+  EventChainProblem problem = 6;
+}
+
+// Something wrong in a chain.
+message EventChainProblem {
+  EventChainProblemKind kind = 1;
+  // The number of the first entry that has it.
+  uint64 first = 2;
+  // The number of the last one.
+  uint64 last = 3;
+  // An explanation in English, for people.
+  string message = 4;
+}
+
+// What is wrong in a chain.
+enum EventChainProblemKind {
+  EVENT_CHAIN_PROBLEM_KIND_UNSPECIFIED = 0;
+  // The entries are not there.
+  EVENT_CHAIN_PROBLEM_KIND_MISSING = 1;
+  // The entry is not the one that was written, or the one before it is not.
+  EVENT_CHAIN_PROBLEM_KIND_CHANGED = 2;
+  // The file with the entries cannot be read.
+  EVENT_CHAIN_PROBLEM_KIND_UNREADABLE = 3;
+}

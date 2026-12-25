@@ -11,13 +11,14 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `alarm.proto` | How the alarms of a variable are defined. |
 | `publish.proto` | How plant gateways and External drivers send what they read. |
 | `history.proto` | The past values of variables. |
+| `events.proto` | What happened: alarms, the server itself, and the audit trail. |
 | `error.proto` | The error that both channels share. |
 | `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
 | `integration.proto` | Integrations, conversion profiles and the plugins that they use. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto` | The resources of the request channel. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto` | The resources of the request channel. |
 
-Single sign-on, screens, gateways, events, the list of active alarms and the rest
-of the administration are added as they are built.
+Single sign-on, screens, gateways, the list of active alarms and the rest of the
+administration are added as they are built.
 
 ## The live channel
 

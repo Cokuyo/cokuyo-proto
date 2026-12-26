@@ -30,6 +30,55 @@ message Plugin {
   bool external = 7;
   // What the addresses are that a notifier sends to. Only of a notifier.
   AddressKind address_kind = 8;
+  // How it works, for whoever is setting it up: what it does with its points, with
+  // an example. Empty when the description says it all.
+  string guide = 9;
+  // What its points can be, when each one is there for something. Left out when
+  // they are all alike.
+  PointSlots slots = 10;
+}
+
+// What the points of a plugin can be. One of its columns says which one each point
+// is, so a client can show apart what the integration reads and what it gives.
+message PointSlots {
+  // The key of the column that says it, which is a select.
+  string column = 1;
+  // All of them, in the order in which people see them.
+  repeated PointSlot slots = 2;
+}
+
+// One of the things that a point can be.
+message PointSlot {
+  // What the column has for it.
+  string value = 1;
+  // Its name, for people.
+  string label = 2;
+  // What its variable is, or what it is for.
+  string help = 3;
+  // Which way its values go.
+  PointSide side = 4;
+  // How many points can be it.
+  PointCount count = 5;
+}
+
+// Which way the values of a point go.
+enum PointSide {
+  POINT_SIDE_UNSPECIFIED = 0;
+  // The integration reads its variable.
+  POINT_SIDE_READS = 1;
+  // The integration gives its variable the values.
+  POINT_SIDE_GIVES = 2;
+}
+
+// How many points of an integration can be the same.
+enum PointCount {
+  POINT_COUNT_UNSPECIFIED = 0;
+  // One, which has to be there.
+  POINT_COUNT_ONE = 1;
+  // One or none.
+  POINT_COUNT_ONE_OR_NONE = 2;
+  // As many as people want.
+  POINT_COUNT_ANY = 3;
 }
 
 // What the addresses of a notifier are.

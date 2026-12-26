@@ -228,4 +228,12 @@ enum ErrorReason {
   ERROR_REASON_PROVIDER_NOT_LINKED = 104;
   // Another person has this account of the provider linked.
   ERROR_REASON_PROVIDER_TAKEN = 105;
+  // The PIN is not the right one, or that person cannot take a screen now.
+  ERROR_REASON_WRONG_PIN = 106;
+  // A PIN must have from `least` to `most` digits, and nothing else.
+  ERROR_REASON_PIN_NOT_VALID = 107;
+  // The PIN is among the first ones that somebody would try.
+  ERROR_REASON_PIN_TOO_EASY = 108;
+  // No screen shows this code now.
+  ERROR_REASON_NO_SCREEN_CODE = 109;
 }

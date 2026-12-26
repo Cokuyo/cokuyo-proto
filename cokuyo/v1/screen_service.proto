@@ -1,0 +1,92 @@
+// The `screens` resource of the request channel.
+//
+// All of it needs the permission Accounts. Besides, nobody can give a screen a role that
+// allows more than what they may do themselves: PERMISSION_DENIED.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/account.proto";
+import "cokuyo/v1/role.proto";
+import "google/api/annotations.proto";
+
+// Manages the control room screens of the tenant.
+service ScreensService {
+  rpc ListScreens(ListScreensRequest) returns (ListScreensResponse) {
+    option (google.api.http) = {get: "/api/v1/screens"};
+  }
+  // Registers the browser that shows a code. NOT_FOUND, with the reason NO_SCREEN_CODE,
+  // when none shows it now.
+  rpc RegisterScreen(RegisterScreenRequest) returns (RegisterScreenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/screens"
+      body: "*"
+    };
+  }
+  rpc UpdateScreen(UpdateScreenRequest) returns (UpdateScreenResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/screens/{id}"
+      body: "*"
+    };
+  }
+  // The browser stops showing the plant at once, also with an operator, and needs to be
+  // registered again.
+  rpc RevokeScreen(RevokeScreenRequest) returns (RevokeScreenResponse) {
+    option (google.api.http) = {delete: "/api/v1/screens/{id}"};
+  }
+}
+
+// Asks for the screens that are registered.
+message ListScreensRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of screens.
+message ListScreensResponse {
+  repeated Screen screens = 1;
+  string next_cursor = 2;
+}
+
+// Registers a screen.
+message RegisterScreenRequest {
+  // The one that the screen shows, however it is typed.
+  string code = 1;
+  // No other screen may have it. Such as "Control room 1".
+  string name = 2;
+  // It gets only what any of these lets view.
+  repeated RoleRef roles = 3;
+  // See `Screen.idle_ms`.
+  optional uint64 idle_ms = 4;
+}
+
+// The screen is registered, and shows the plant in a moment.
+message RegisterScreenResponse {
+  Screen screen = 1;
+}
+
+// Changes a screen. What is left out stays.
+message UpdateScreenRequest {
+  uint64 id = 1;
+  // The revision of the screen that the edit started from. Left out, it is not checked
+  // whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  // All the roles from now on.
+  RoleList roles = 4;
+  // See `Screen.idle_ms`. Zero: what the settings of the tenant say.
+  optional uint64 idle_ms = 5;
+}
+
+// The screen is changed.
+message UpdateScreenResponse {
+  Screen screen = 1;
+}
+
+// Revokes a screen.
+message RevokeScreenRequest {
+  uint64 id = 1;
+}
+
+// The screen is revoked.
+message RevokeScreenResponse {}

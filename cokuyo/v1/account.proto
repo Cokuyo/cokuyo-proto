@@ -27,6 +27,24 @@ message User {
   bool has_second_factor = 9;
   // The providers with an account linked, by their ids.
   repeated uint64 providers = 10;
+  // Whether they have a PIN to take control room screens.
+  bool has_pin = 11;
+}
+
+// A control room screen: a browser that always shows the plant, and where operators work
+// once they take it with their PIN.
+message Screen {
+  // It never changes, and no other account of the tenant ever has it.
+  uint64 id = 1;
+  string name = 2;
+  // What it shows while nobody has it: what any of these lets view, and nothing else.
+  repeated RoleRef roles = 3;
+  // How long it waits without being used before it goes back to view only, in
+  // milliseconds. Left out when it is what the settings of the tenant say.
+  optional uint64 idle_ms = 4;
+  int64 created_us = 5;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 6;
 }
 
 // The way in for a new user.

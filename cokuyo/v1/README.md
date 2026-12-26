@@ -14,15 +14,15 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `history.proto` | The past values of variables. |
 | `events.proto` | What happened: alarms, the server itself, and the audit trail. |
 | `error.proto` | The error that both channels share. |
-| `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
+| `account.proto`, `role.proto` | The people, the programs and the control room screens that log in, and what they may do. |
 | `integration.proto` | Integrations, conversion profiles and the plugins. |
 | `gateway.proto` | Plant gateways, and what they and the server tell each other. |
 | `notification.proto` | Who is told of the alarms: notifiers, groups and rules. |
 | `view.proto` | The views, with their widgets and connectors, and the first one that each role sees. |
 | `graphic.proto` | The images and the symbols that a tenant gives to its views, and what the parts of a symbol do. |
-| `auth_service.proto`, `accounts_service.proto`, `provider_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `view_service.proto`, `graphic_service.proto`, `gateway_service.proto`, `release_service.proto` | The resources of the request channel. |
+| `auth_service.proto`, `accounts_service.proto`, `provider_service.proto`, `screen_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `view_service.proto`, `graphic_service.proto`, `gateway_service.proto`, `release_service.proto` | The resources of the request channel. |
 
-Control room screens and the rest of the administration are added as they are built.
+The rest of the administration is added as they are built.
 
 ## The live channel
 

@@ -51,6 +51,8 @@ enum EventAuthorKind {
   EVENT_AUTHOR_KIND_UNIDENTIFIED = 6;
   // The server itself.
   EVENT_AUTHOR_KIND_SYSTEM = 7;
+  // A control room screen that no operator had. It only views, so all it does is download.
+  EVENT_AUTHOR_KIND_SCREEN = 8;
 }
 
 // From where something was done.
@@ -92,7 +94,8 @@ message EventAuthor {
 message EventObject {
   // What it is: `integration`, `conversion_profile`, `gateway`, `view`,
   // `notification_rule`, `notification_group`, `notifier`, `setting`, `role`, `user`,
-  // `service_account`, or `account` for the login or the token of any of these two.
+  // `service_account`, `screen`, or `account` for the login or the token of a person or of
+  // a program.
   string kind = 1;
   // Its id. Left out for a setting.
   optional uint64 id = 2;

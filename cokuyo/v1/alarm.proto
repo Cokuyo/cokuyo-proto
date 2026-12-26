@@ -51,6 +51,14 @@ message LimitCondition {
 // The quality of the variable is bad.
 message BadQualityCondition {}
 
+// What a message that the server built says, for whoever writes it in another
+// language. It is as it was at that moment.
+message AutomaticMessage {
+  AlarmCondition condition = 1;
+  // The unit of the variable. Empty when it had none.
+  string unit = 2;
+}
+
 // The four limits a number can have. Each one is an alarm of its own.
 enum LimitLevel {
   LIMIT_LEVEL_UNSPECIFIED = 0;

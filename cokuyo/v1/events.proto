@@ -156,6 +156,9 @@ message Event {
   uint64 number = 21;
   // Its hash there: SHA-256, in hexadecimal.
   string hash = 22;
+  // What `message` says, when the server built it. Left out when somebody wrote
+  // it, and in the events of a server older than this field.
+  AutomaticMessage automatic = 23;
 }
 
 // Which events come first.

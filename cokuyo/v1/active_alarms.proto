@@ -8,6 +8,7 @@ import "cokuyo/v1/alarm.proto";
 import "cokuyo/v1/error.proto";
 import "cokuyo/v1/events.proto";
 import "cokuyo/v1/namespace.proto";
+import "cokuyo/v1/role.proto";
 import "cokuyo/v1/values.proto";
 
 // Follows the alarms of a folder and of everything under it, except those that
@@ -28,7 +29,11 @@ message SubscribeAlarmsRequest {
 }
 
 // The subscription is open.
-message SubscribeAlarmsResponse {}
+message SubscribeAlarmsResponse {
+  // The longest that an alarm can be shelved for: the setting
+  // `alarms.longest_shelving` of the tenant.
+  uint64 longest_shelving_ms = 1;
+}
 
 // Alarms of a subscription that changed. When one changes several times between
 // two sends, only how it is at the end is sent. An alarm may arrive before it is
@@ -69,6 +74,13 @@ message ActiveAlarm {
   AlarmShelving shelved = 8;
   // Left out when it is in service.
   AlarmOutOfService out_of_service = 9;
+  // What `message` says, when the server built it. Left out when somebody wrote
+  // it.
+  AutomaticMessage automatic = 10;
+  // What the account may do with it: `FOLDER_ACTION_ACKNOWLEDGE`,
+  // `FOLDER_ACTION_SHELVE` or `FOLDER_ACTION_EDIT_ALARMS`, which takes it out of
+  // service.
+  repeated FolderAction actions = 11;
 }
 
 // One time that an alarm became active.

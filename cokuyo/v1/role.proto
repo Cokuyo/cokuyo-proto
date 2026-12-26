@@ -64,6 +64,9 @@ message Everything {}
 // moved.
 message FolderList {
   repeated uint64 ids = 1;
+  // Where each one is now, in the same order. Empty for one that is not there any more.
+  // A request leaves it out.
+  repeated string paths = 2;
 }
 
 // What can be allowed on the variables of a folder.

@@ -18,6 +18,9 @@ service EventsService {
       response_body: "file"
     };
   }
+  rpc ListEventAuthors(ListEventAuthorsRequest) returns (ListEventAuthorsResponse) {
+    option (google.api.http) = {get: "/api/v1/events/authors"};
+  }
   rpc VerifyEvents(VerifyEventsRequest) returns (VerifyEventsResponse) {
     option (google.api.http) = {get: "/api/v1/events/verification"};
   }

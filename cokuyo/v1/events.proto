@@ -252,6 +252,16 @@ message ExportEventsResponse {
   bytes file = 1;
 }
 
+// Asks who can be looked for in the events, which needs the permission Audit.
+message ListEventAuthorsRequest {}
+
+// Every account and every integration that there is now, by their name. Whoever was
+// removed is not here, but what they did can still be looked for with their id.
+message ListEventAuthorsResponse {
+  // Only with their kind, their id and their name.
+  repeated EventAuthor authors = 1;
+}
+
 // Checks that nobody changed or took out an entry of a journal.
 //
 // Each entry has the hash of the one before, so a change breaks the chain. Whoever

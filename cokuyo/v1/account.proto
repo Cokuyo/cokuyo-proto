@@ -20,6 +20,24 @@ message User {
   int64 created_us = 6;
   // Another number after each change. An edit carries the one it started from.
   uint64 revision = 7;
+  // Whether they have a password. Who has none and no provider has not accepted the
+  // invitation yet.
+  bool has_password = 8;
+  // Whether a login with the password asks for a code too.
+  bool has_second_factor = 9;
+  // The providers with an account linked, by their ids.
+  repeated uint64 providers = 10;
+}
+
+// The way in for a new user.
+message Invitation {
+  // Whether it was sent by email.
+  bool sent = 1;
+  // The link, to give it by hand, when it was not. It is never shown again.
+  string link = 2;
+  // Why it could not be sent, when the server has a mail server.
+  string problem = 3;
+  int64 expires_us = 4;
 }
 
 // How a person wants to see Cokuyo, in any browser where they log in.

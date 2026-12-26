@@ -108,6 +108,12 @@ enum ErrorReason {
   ERROR_REASON_PASSWORD_NOT_CHANGED = 5;
   // The new password is the one that there was.
   ERROR_REASON_SAME_PASSWORD = 6;
+  // The password is right, and the code of the second factor is missing.
+  ERROR_REASON_SECOND_FACTOR_NEEDED = 7;
+  // The code of the second factor is not right, or was used already.
+  ERROR_REASON_WRONG_CODE = 8;
+  // Nothing else is allowed until a second factor is added.
+  ERROR_REASON_SECOND_FACTOR_NOT_ADDED = 9;
 
   // A text is empty. In a YAML, `property` says which text, here and in the next three,
   // unless it is a name.
@@ -209,4 +215,17 @@ enum ErrorReason {
   ERROR_REASON_SYMBOL_NOT_DRAWING = 87;
   // The files of the tenant would have more bytes together than `most`.
   ERROR_REASON_FILES_FULL = 88;
+
+  // A link of an email or of an administrator was used already, or is too old.
+  ERROR_REASON_LINK_ENDED = 100;
+  // The tenant only lets this person in with an account of a provider.
+  ERROR_REASON_SIGN_ON_REQUIRED = 101;
+  // Logging in with a provider took too long, or began in another browser.
+  ERROR_REASON_SIGN_ON_ENDED = 102;
+  // The provider does not answer, or did not accept it. The message says why.
+  ERROR_REASON_PROVIDER_FAILED = 103;
+  // No person of the tenant has this account of the provider linked.
+  ERROR_REASON_PROVIDER_NOT_LINKED = 104;
+  // Another person has this account of the provider linked.
+  ERROR_REASON_PROVIDER_TAKEN = 105;
 }

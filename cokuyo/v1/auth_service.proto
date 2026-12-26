@@ -15,10 +15,98 @@ import "google/api/annotations.proto";
 // that its code cannot read.
 service AuthService {
   // UNAUTHENTICATED does not say whether the email or the password is wrong.
-  // After several failures it is RATE_LIMITED, with the time to wait.
+  // After several failures it is RATE_LIMITED, with the time to wait. When the
+  // person has a second factor, a login without its code is UNAUTHENTICATED with the
+  // reason SECOND_FACTOR_NEEDED: the client asks for it and sends everything again.
   rpc Login(LoginRequest) returns (LoginResponse) {
     option (google.api.http) = {
       post: "/api/v1/auth/login"
+      body: "*"
+    };
+  }
+  // What the page to log in offers. It needs no login.
+  rpc GetLoginOptions(GetLoginOptionsRequest) returns (GetLoginOptionsResponse) {
+    option (google.api.http) = {get: "/api/v1/auth/options"};
+  }
+  // Sends an email with a link to choose another password. The answer is the same
+  // when nobody has that email. UNAVAILABLE when the server sends no email.
+  rpc RequestPasswordLink(RequestPasswordLinkRequest) returns (RequestPasswordLinkResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/forgotten-password"
+      body: "*"
+    };
+  }
+  // Whose a link is, which came in an email or from an administrator.
+  // UNAUTHENTICATED, with the reason LINK_ENDED, when it does not work any more.
+  rpc ReadLink(ReadLinkRequest) returns (ReadLinkResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/link"
+      body: "*"
+    };
+  }
+  // Chooses the password of whoever the link is of. It works once.
+  rpc UseLink(UseLinkRequest) returns (UseLinkResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/link/password"
+      body: "*"
+    };
+  }
+  // Begins to log in with an account of a provider, such as Google, or accepts an
+  // invitation with it. Only for a browser, which gets a cookie that lasts ten minutes
+  // and goes then to `address`.
+  rpc StartSignOn(StartSignOnRequest) returns (StartSignOnResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/sign-on"
+      body: "*"
+    };
+  }
+  // Ends what StartSignOn or LinkProvider began, with what the provider added to the
+  // address of the page `/sign-on`.
+  rpc FinishSignOn(FinishSignOnRequest) returns (FinishSignOnResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/sign-on/finish"
+      body: "*"
+    };
+  }
+  // Begins to link an account of a provider to the person who asks, so that they can
+  // log in with it. As StartSignOn, only for a browser.
+  rpc LinkProvider(LinkProviderRequest) returns (LinkProviderResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/providers/{provider}"
+      body: "*"
+    };
+  }
+  // IN_USE when they would have no other way to log in.
+  rpc UnlinkProvider(UnlinkProviderRequest) returns (UnlinkProviderResponse) {
+    option (google.api.http) = {delete: "/api/v1/auth/providers/{provider}"};
+  }
+  // Gives the secret for the app of a new second factor. Nothing changes until
+  // AddSecondFactor.
+  rpc StartSecondFactor(StartSecondFactorRequest) returns (StartSecondFactorResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/second-factor/start"
+      body: "*"
+    };
+  }
+  // Asks for a code of the app at each login with the password from now on, in place
+  // of the second factor that there was.
+  rpc AddSecondFactor(AddSecondFactorRequest) returns (AddSecondFactorResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/second-factor"
+      body: "*"
+    };
+  }
+  // PERMISSION_DENIED when the tenant requires it.
+  rpc RemoveSecondFactor(RemoveSecondFactorRequest) returns (RemoveSecondFactorResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/second-factor/remove"
+      body: "*"
+    };
+  }
+  // The codes that there were stop working.
+  rpc RenewRecoveryCodes(RenewRecoveryCodesRequest) returns (RenewRecoveryCodesResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/second-factor/recovery-codes"
       body: "*"
     };
   }
@@ -96,11 +184,177 @@ message LoginRequest {
   // cookie, and any other a pair of tokens. Left out when the API is called
   // directly.
   ClientKind client = 3;
+  // The code of the second factor, when they have one: that of the app, or one of the
+  // recovery codes, which works once.
+  string code = 4;
 }
 
 // The person is logged in.
 message LoginResponse {
   Session session = 1;
+}
+
+// Asks what the page to log in offers.
+message GetLoginOptionsRequest {}
+
+// What the page to log in offers.
+message GetLoginOptionsResponse {
+  // The providers whose accounts can log in, besides the email and the password.
+  repeated ProviderOption providers = 1;
+  // Whether the server can send an email to whoever forgot the password.
+  bool sends_password_link = 2;
+}
+
+// A provider that a person can log in with.
+message ProviderOption {
+  uint64 id = 1;
+  // What its button says, such as "Google".
+  string name = 2;
+}
+
+// Asks for an email to choose another password.
+message RequestPasswordLinkRequest {
+  string email = 1;
+  // The language of the email, for a person who never chose one, as in "es".
+  string language = 2;
+}
+
+// If somebody has that email, it is on its way.
+message RequestPasswordLinkResponse {}
+
+// Asks whose a link is.
+message ReadLinkRequest {
+  // What the address of the link has after the `#`.
+  string token = 1;
+}
+
+// Whose it is.
+message ReadLinkResponse {
+  LinkKind kind = 1;
+  // The name of the person.
+  string name = 2;
+  string email = 3;
+  // The name of the tenant.
+  string tenant_name = 4;
+  // The fewest characters of the password.
+  uint32 password_length = 5;
+  // Whether they may choose a password, or have to use one of the providers.
+  bool takes_password = 6;
+}
+
+// What a link is for.
+enum LinkKind {
+  LINK_KIND_UNSPECIFIED = 0;
+  // An invitation: with a password, or with an account of a provider.
+  LINK_KIND_INVITATION = 1;
+  // To choose another password.
+  LINK_KIND_PASSWORD = 2;
+}
+
+// Chooses a password with a link.
+message UseLinkRequest {
+  string token = 1;
+  string password = 2;
+  // As in Login.
+  ClientKind client = 3;
+}
+
+// The password is chosen.
+message UseLinkResponse {
+  // Of an invitation. With another password, the person logs in, since they may have
+  // a second factor.
+  Session session = 1;
+}
+
+// Begins to log in with a provider.
+message StartSignOnRequest {
+  uint64 provider = 1;
+  // The token of the invitation to accept. Left out to log in.
+  string invitation = 2;
+}
+
+// Where to go.
+message StartSignOnResponse {
+  // The page of the provider.
+  string address = 1;
+}
+
+// Ends a login with a provider.
+message FinishSignOnRequest {
+  // Both are in the address where the provider sent the browser.
+  string code = 1;
+  string state = 2;
+}
+
+// It is done.
+message FinishSignOnResponse {
+  // Left out when an account of the provider was linked to whoever was logged in.
+  Session session = 1;
+}
+
+// Begins to link a provider.
+message LinkProviderRequest {
+  uint64 provider = 1;
+}
+
+// Where to go.
+message LinkProviderResponse {
+  // The page of the provider.
+  string address = 1;
+}
+
+// Forgets the account of a provider of whoever asks.
+message UnlinkProviderRequest {
+  uint64 provider = 1;
+}
+
+// It no longer logs in.
+message UnlinkProviderResponse {}
+
+// Asks for the secret of a second factor.
+message StartSecondFactorRequest {}
+
+// The secret, for an app that gives a code every 30 seconds.
+message StartSecondFactorResponse {
+  // In Base32, to type it.
+  string secret = 1;
+  // The same as an `otpauth://` address, for a QR code.
+  string address = 2;
+}
+
+// Adds a second factor.
+message AddSecondFactorRequest {
+  // The password of the person, since their session alone is not enough for this.
+  string password = 1;
+  // What StartSecondFactor gave.
+  string secret = 2;
+  // What the app says now, to know that it works.
+  string code = 3;
+}
+
+// The second factor is added.
+message AddSecondFactorResponse {
+  // For whoever loses the app: each one works once in place of a code. They are never
+  // shown again.
+  repeated string recovery_codes = 1;
+}
+
+// Removes the second factor of whoever asks.
+message RemoveSecondFactorRequest {
+  string password = 1;
+}
+
+// It is removed.
+message RemoveSecondFactorResponse {}
+
+// Asks for other recovery codes.
+message RenewRecoveryCodesRequest {
+  string password = 1;
+}
+
+// The new ones.
+message RenewRecoveryCodesResponse {
+  repeated string recovery_codes = 1;
 }
 
 // Logs a program in.
@@ -242,6 +496,29 @@ message GetCurrentAccountResponse {
   Preferences preferences = 8;
   // The fewest characters of a new password.
   uint32 password_length = 9;
+  // Whether the tenant requires a second factor and the person has none: until it is
+  // added, nothing else is allowed.
+  bool must_add_second_factor = 10;
+  // How a person logs in. Left out for a program.
+  LoginWays login_ways = 11;
+}
+
+// How a person can log in.
+message LoginWays {
+  bool has_password = 1;
+  bool has_second_factor = 2;
+  // How many recovery codes were not used yet.
+  uint32 recovery_codes_left = 3;
+  // The accounts of providers that are linked.
+  repeated LinkedProvider providers = 4;
+}
+
+// An account of a provider that logs a person in.
+message LinkedProvider {
+  // The provider.
+  uint64 id = 1;
+  // The email that the account had when it was linked, to tell it from others.
+  string email = 2;
 }
 
 // A role of whoever is logged in.

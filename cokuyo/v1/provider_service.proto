@@ -1,0 +1,99 @@
+// The `providers` resource of the request channel: whose accounts can log in, such as
+// Google, Microsoft or the identity server of the company.
+//
+// All of it needs the permission Accounts.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "google/api/annotations.proto";
+
+// Manages the providers of single sign-on of the tenant.
+service ProvidersService {
+  rpc ListProviders(ListProvidersRequest) returns (ListProvidersResponse) {
+    option (google.api.http) = {get: "/api/v1/providers"};
+  }
+  // INVALID_REQUEST when the provider does not answer as one of OpenID Connect.
+  rpc CreateProvider(CreateProviderRequest) returns (CreateProviderResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/providers"
+      body: "*"
+    };
+  }
+  rpc UpdateProvider(UpdateProviderRequest) returns (UpdateProviderResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/providers/{id}"
+      body: "*"
+    };
+  }
+  // The accounts that were linked are forgotten too.
+  rpc DeleteProvider(DeleteProviderRequest) returns (DeleteProviderResponse) {
+    option (google.api.http) = {delete: "/api/v1/providers/{id}"};
+  }
+}
+
+// A provider of single sign-on.
+message Provider {
+  uint64 id = 1;
+  // What its button says, such as "Google".
+  string name = 2;
+  // The address of the provider, such as https://accounts.google.com. It never
+  // changes, because the accounts that are linked are of it.
+  string issuer = 3;
+  // What the provider calls this server. It never changes either.
+  string client_id = 4;
+  // Whether people can log in with it.
+  bool active = 5;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 6;
+}
+
+// Asks for the providers.
+message ListProvidersRequest {}
+
+// All of them.
+message ListProvidersResponse {
+  repeated Provider providers = 1;
+  // The address that each provider must be told to send people back to. The providers
+  // call it the redirect URI.
+  string return_address = 2;
+}
+
+// Adds a provider.
+message CreateProviderRequest {
+  string name = 1;
+  string issuer = 2;
+  string client_id = 3;
+  // What the provider gave with the client id. It is kept encrypted and never shown.
+  string client_secret = 4;
+}
+
+// The provider is added.
+message CreateProviderResponse {
+  Provider provider = 1;
+}
+
+// Changes a provider. What is left out stays.
+message UpdateProviderRequest {
+  uint64 id = 1;
+  // The revision of the provider that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional string client_secret = 4;
+  // False also ends the sessions that began with it.
+  optional bool active = 5;
+}
+
+// The provider is changed.
+message UpdateProviderResponse {
+  Provider provider = 1;
+}
+
+// Removes a provider.
+message DeleteProviderRequest {
+  uint64 id = 1;
+}
+
+// It is removed.
+message DeleteProviderResponse {}

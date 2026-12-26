@@ -1,0 +1,184 @@
+// The `backups` resource of the request channel, and taking a whole tenant away and
+// putting it back.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "google/api/annotations.proto";
+
+// The copies of a whole tenant: its variables, their history, its views, integrations,
+// users and gateways.
+//
+// The server keeps backups by itself, where its settings say. An export is the same in
+// one file that somebody takes away, encrypted with a password of their choice, and an
+// import puts such a file in the place of all that the tenant has.
+//
+// Backups need the permission Tenant. An export and an import have the accounts too, so
+// they need the permissions Tenant and Accounts, and leave an entry in the audit trail.
+service BackupsService {
+  rpc ListBackups(ListBackupsRequest) returns (ListBackupsResponse) {
+    option (google.api.http) = {get: "/api/v1/backups"};
+  }
+  // Begins one now, and answers at once. ListBackups says how it goes. CONFLICT while
+  // another is being made.
+  rpc CreateBackup(CreateBackupRequest) returns (CreateBackupResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/backups"
+      body: "*"
+    };
+  }
+  // The body of the response is the file itself. The server makes it while it is read,
+  // so its size is not known before. A connection that is cut leaves a file that no
+  // server takes.
+  rpc ExportTenant(ExportTenantRequest) returns (ExportTenantResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tenant/export"
+      body: "*"
+      response_body: "file"
+    };
+  }
+  // Begins to give a file that was exported. One that somebody else had begun ends.
+  rpc StartTenantImport(StartTenantImportRequest) returns (StartTenantImportResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tenant/imports"
+      body: "*"
+    };
+  }
+  // Gives the next part of the file. Nothing of the tenant changes yet. CONFLICT when it
+  // does not begin where the part before ended. INVALID_REQUEST when the file is damaged,
+  // the password is another, or it is of a newer version, and then the import ends. So
+  // does NOT_FOUND, as after a restart of the server.
+  rpc AddTenantImportPart(AddTenantImportPartRequest) returns (AddTenantImportPartResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tenant/imports/{id}/parts"
+      body: "*"
+    };
+  }
+  // Puts what the file has in the place of what the tenant has, once it is whole.
+  //
+  // The server makes a backup first, and changes nothing if that fails. That may take
+  // long, so when the answer has no backup yet, whoever asks sends the same again, as many
+  // times as needed. After the answer with the backup, the server starts again: every
+  // connection is cut, and everybody logs in with the accounts that the file has.
+  rpc FinishTenantImport(FinishTenantImportRequest) returns (FinishTenantImportResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tenant/imports/{id}/finish"
+      body: "*"
+    };
+  }
+}
+
+// Why a backup was made.
+enum BackupKind {
+  BACKUP_KIND_UNSPECIFIED = 0;
+  // By the clock, once a day.
+  BACKUP_KIND_DAILY = 1;
+  // Somebody asked for it.
+  BACKUP_KIND_MANUAL = 2;
+  // Before another version of the server changed the data.
+  BACKUP_KIND_UPGRADE = 3;
+  // Before a tenant was imported.
+  BACKUP_KIND_IMPORT = 4;
+}
+
+// A backup that the server keeps.
+message Backup {
+  // Its name, such as "20261226T020000Z-daily".
+  string name = 1;
+  // When it was begun. It has everything until that moment.
+  int64 made_us = 2;
+  BackupKind kind = 3;
+  // Its size in bytes, without the history that it shares with others.
+  uint64 size = 4;
+}
+
+// Asks for the backups.
+message ListBackupsRequest {}
+
+// The backups that the server keeps, the newest first, and how they go.
+message ListBackupsResponse {
+  repeated Backup backups = 1;
+  // Whether the server makes one every day.
+  bool enabled = 2;
+  // Whether one is being made now.
+  bool making = 3;
+  // Why the last one failed. Left out when it did not.
+  optional string problem = 4;
+  // Whether somebody said that the key of the backups is also kept away from the
+  // machine. Without the key nobody can read them.
+  bool key_saved = 5;
+}
+
+// Asks for a backup now.
+message CreateBackupRequest {}
+
+// The backup began.
+message CreateBackupResponse {}
+
+// Asks for the whole tenant.
+message ExportTenantRequest {
+  // What encrypts the file, of 12 characters or more. Nobody can open it without the
+  // password, not even the server that made it.
+  string password = 1;
+}
+
+// The whole tenant.
+message ExportTenantResponse {
+  bytes file = 1;
+}
+
+// Begins to give a file.
+message StartTenantImportRequest {
+  // The one of the export.
+  string password = 1;
+}
+
+// The import began.
+message StartTenantImportResponse {
+  TenantImport import = 1;
+}
+
+// A file that is being given.
+message TenantImport {
+  string id = 1;
+  // How many bytes of the file the server has.
+  uint64 received = 2;
+  // What the file has. Left out until it is whole.
+  optional TenantExportInfo whole = 3;
+}
+
+// What a file that was exported says of itself.
+message TenantExportInfo {
+  // The name of the server that made it.
+  string server = 1;
+  // The version of that server.
+  string version = 2;
+  // When it was made.
+  int64 made_us = 3;
+}
+
+// The next part of a file.
+message AddTenantImportPartRequest {
+  string id = 1;
+  // Where the part begins in the file.
+  uint64 offset = 2;
+  // At most 2 MB.
+  bytes data = 3;
+}
+
+// The part is good.
+message AddTenantImportPartResponse {
+  TenantImport import = 1;
+}
+
+// Puts the file in its place.
+message FinishTenantImportRequest {
+  string id = 1;
+}
+
+// How it goes.
+message FinishTenantImportResponse {
+  // The backup of what the tenant had before, once everything is ready and the server
+  // starts again.
+  optional Backup before = 1;
+}

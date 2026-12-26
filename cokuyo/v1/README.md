@@ -19,7 +19,8 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `gateway.proto` | Plant gateways, and what they and the server tell each other. |
 | `notification.proto` | Who is told of the alarms: notifiers, groups and rules. |
 | `view.proto` | The views, with their widgets and connectors, and the first one that each role sees. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `view_service.proto`, `gateway_service.proto`, `release_service.proto` | The resources of the request channel. |
+| `graphic.proto` | The images and the symbols that a tenant gives to its views, and what the parts of a symbol do. |
+| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `view_service.proto`, `graphic_service.proto`, `gateway_service.proto`, `release_service.proto` | The resources of the request channel. |
 
 Single sign-on, screens and the rest of the administration are added as they are
 built.

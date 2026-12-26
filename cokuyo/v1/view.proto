@@ -24,6 +24,8 @@ message View {
   // Why it cannot be read, such as when a later release stored it. Left out when it can.
   // It then has no size and no elements.
   optional string error = 8;
+  // Nothing in it moves, such as a fan that turns, whoever looks at it.
+  bool is_still = 9;
 }
 
 // The last time that somebody saved a view.
@@ -56,6 +58,8 @@ message ViewElement {
     // Of a connector.
     ViewPath path = 8;
   }
+  // The image or the symbol that it shows. It may have been removed since.
+  optional uint64 graphic = 9;
 }
 
 // What an element does with a variable.

@@ -190,4 +190,23 @@ enum ErrorReason {
   ERROR_REASON_YAML_ALARM_PRIORITY = 71;
   // It has `count` folders and variables, and can have at most `most`.
   ERROR_REASON_YAML_TOO_LARGE = 72;
+
+  // A file is not an SVG, a PNG, a JPEG or a WebP.
+  ERROR_REASON_FILE_NOT_PICTURE = 80;
+  // A file starts as a picture, but the rest is wrong.
+  ERROR_REASON_FILE_DAMAGED = 81;
+  // A file has more bytes than `most`.
+  ERROR_REASON_FILE_TOO_LARGE = 82;
+  // A side of a picture has more pixels than `most`.
+  ERROR_REASON_PICTURE_TOO_BIG = 83;
+  // A picture moves by itself.
+  ERROR_REASON_PICTURE_ANIMATED = 84;
+  // A drawing does not say its size.
+  ERROR_REASON_DRAWING_NO_SIZE = 85;
+  // A drawing has too many things.
+  ERROR_REASON_DRAWING_TOO_COMPLEX = 86;
+  // Only an SVG can be a symbol.
+  ERROR_REASON_SYMBOL_NOT_DRAWING = 87;
+  // The files of the tenant would have more bytes together than `most`.
+  ERROR_REASON_FILES_FULL = 88;
 }

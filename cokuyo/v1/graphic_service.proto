@@ -1,0 +1,146 @@
+// The `graphics` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/graphic.proto";
+import "google/api/annotations.proto";
+
+// Manages the images and the symbols of the tenant. Any account may read them, and
+// changing them needs the permission Views.
+//
+// The server takes SVG, PNG, JPEG and WebP. It keeps of a drawing only what is a drawing:
+// see GraphicRemoval.
+service GraphicsService {
+  rpc ListGraphics(ListGraphicsRequest) returns (ListGraphicsResponse) {
+    option (google.api.http) = {get: "/api/v1/graphics"};
+  }
+  rpc GetGraphic(GetGraphicRequest) returns (GetGraphicResponse) {
+    option (google.api.http) = {get: "/api/v1/graphics/{id}"};
+  }
+  // The body of the response is the file itself, as the server keeps it.
+  rpc GetGraphicFile(GetGraphicFileRequest) returns (GetGraphicFileResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/graphics/{id}/file"
+      response_body: "file"
+    };
+  }
+  // INVALID_REQUEST when the file cannot be used or the symbol is wrong, and
+  // QUOTA_EXCEEDED when those of the tenant would be too large together.
+  rpc CreateGraphic(CreateGraphicRequest) returns (CreateGraphicResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/graphics"
+      body: "*"
+    };
+  }
+  // The same errors as to create one. A view that has it shows the new one when it is
+  // opened again.
+  rpc UpdateGraphic(UpdateGraphicRequest) returns (UpdateGraphicResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/graphics/{id}"
+      body: "*"
+    };
+  }
+  // The views that have it stay, and show that it is gone.
+  rpc DeleteGraphic(DeleteGraphicRequest) returns (DeleteGraphicResponse) {
+    option (google.api.http) = {delete: "/api/v1/graphics/{id}"};
+  }
+}
+
+// Asks for the images and the symbols.
+message ListGraphicsRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// An image or a symbol of a list.
+message ListedGraphic {
+  Graphic graphic = 1;
+  // How many views have it.
+  uint32 views = 2;
+}
+
+// A page of images and symbols.
+message ListGraphicsResponse {
+  repeated ListedGraphic graphics = 1;
+  string next_cursor = 2;
+  // The bytes of the files of all of them, and the most that they can have.
+  uint64 used_bytes = 3;
+  uint64 max_bytes = 4;
+}
+
+// Asks for an image or a symbol.
+message GetGraphicRequest {
+  uint64 id = 1;
+}
+
+// An image or a symbol.
+message GetGraphicResponse {
+  Graphic graphic = 1;
+}
+
+// Asks for the file of an image or a symbol.
+message GetGraphicFileRequest {
+  uint64 id = 1;
+}
+
+// The file.
+message GetGraphicFileResponse {
+  bytes file = 1;
+}
+
+// Creates an image or a symbol.
+message CreateGraphicRequest {
+  string name = 1;
+  // The file: at most 5 MB, and 1 MB for a symbol.
+  bytes file = 2;
+  // What its parts do. Left out for an image.
+  Symbol symbol = 3;
+  // Only says what the file is and what is taken out of it. Nothing is stored, and the
+  // name does not count.
+  bool only_check = 4;
+}
+
+// The image or the symbol is created.
+message CreateGraphicResponse {
+  // With `only_check`, it has only its file.
+  Graphic graphic = 1;
+  // What was taken out of the file.
+  repeated GraphicRemoval removed = 2;
+  // With `only_check`, the file as the server would keep it.
+  bytes cleaned = 3;
+}
+
+// Changes an image or a symbol. What is left out stays.
+message UpdateGraphicRequest {
+  uint64 id = 1;
+  // The revision that the edit started from. Left out, it is not checked whether somebody
+  // else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  // Another file. The actions of the parts that it does not have are removed, unless
+  // `symbol` has them.
+  optional bytes file = 4;
+  // What its parts do from now on: all of it.
+  Symbol symbol = 5;
+  // It is an image from now on. It goes without `symbol`.
+  bool is_image = 6;
+}
+
+// The image or the symbol is changed.
+message UpdateGraphicResponse {
+  Graphic graphic = 1;
+  // What was taken out of the file.
+  repeated GraphicRemoval removed = 2;
+}
+
+// Removes an image or a symbol.
+message DeleteGraphicRequest {
+  uint64 id = 1;
+  // The revision that was seen. Left out, it is not checked whether somebody else changed
+  // it since.
+  optional uint64 revision = 2;
+}
+
+// The image or the symbol is removed.
+message DeleteGraphicResponse {}

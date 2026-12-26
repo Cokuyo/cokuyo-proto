@@ -164,6 +164,21 @@ message FindVariablesRequest {
   bool descending = 7;
   // The most ids to give, up to 100,000, which is also the most when it is 0.
   uint32 limit = 8;
+  // Only those of one of these kinds. Of any when left out.
+  repeated VariableKind kinds = 9;
+}
+
+// Which type a variable has, without its limits.
+enum VariableKind {
+  VARIABLE_KIND_UNSPECIFIED = 0;
+  // A 64-bit signed integer.
+  VARIABLE_KIND_INT = 1;
+  // A 64-bit floating-point number.
+  VARIABLE_KIND_FLOAT = 2;
+  // True or false.
+  VARIABLE_KIND_BOOL = 3;
+  // A text, also one that only has some allowed.
+  VARIABLE_KIND_TEXT = 4;
 }
 
 // How the value of a variable is.

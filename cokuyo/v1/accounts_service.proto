@@ -36,6 +36,18 @@ service UsersService {
       body: "*"
     };
   }
+  // Another invitation for who has not accepted theirs, which stops working.
+  // INVALID_REQUEST for who already has a way to log in.
+  rpc InviteUser(InviteUserRequest) returns (InviteUserResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/users/{id}/invitation"
+      body: "*"
+    };
+  }
+  // For who lost their app and their recovery codes.
+  rpc DeleteUserSecondFactor(DeleteUserSecondFactorRequest) returns (DeleteUserSecondFactorResponse) {
+    option (google.api.http) = {delete: "/api/v1/users/{id}/second-factor"};
+  }
 }
 
 // Manages the roles that the tenant created.
@@ -109,13 +121,18 @@ message CreateUserRequest {
   string name = 1;
   string email = 2;
   repeated RoleRef roles = 3;
-  // The first password. It is only good to choose another.
+  // The first password. It is only good to choose another. Left out, they are invited:
+  // they choose their own, or link an account of a provider.
   string password = 4;
+  // The language of the invitation, as in "es".
+  string language = 5;
 }
 
 // The user is created.
 message CreateUserResponse {
   User user = 1;
+  // Unless they have a password.
+  Invitation invitation = 2;
 }
 
 // Changes a user. What is left out stays.
@@ -146,6 +163,26 @@ message ResetPasswordRequest {
 
 // The password is changed.
 message ResetPasswordResponse {}
+
+// Invites a user again.
+message InviteUserRequest {
+  uint64 id = 1;
+  // The language of the invitation, as in "es".
+  string language = 2;
+}
+
+// The new invitation.
+message InviteUserResponse {
+  Invitation invitation = 1;
+}
+
+// Removes the second factor of a user.
+message DeleteUserSecondFactorRequest {
+  uint64 id = 1;
+}
+
+// They log in with the password alone, until they add another.
+message DeleteUserSecondFactorResponse {}
 
 // Asks for the roles that the tenant created. The built-in ones are always the
 // same.

@@ -51,6 +51,8 @@ enum EventAuthorKind {
   EVENT_AUTHOR_KIND_UNIDENTIFIED = 6;
   // The server itself.
   EVENT_AUTHOR_KIND_SYSTEM = 7;
+  // A control room screen that no operator had. It only views, so all it does is download.
+  EVENT_AUTHOR_KIND_SCREEN = 8;
 }
 
 // From where something was done.
@@ -92,7 +94,8 @@ message EventAuthor {
 message EventObject {
   // What it is: `integration`, `conversion_profile`, `gateway`, `view`,
   // `notification_rule`, `notification_group`, `notifier`, `setting`, `role`, `user`,
-  // `service_account`, or `account` for the login or the token of any of these two.
+  // `service_account`, `screen`, or `account` for the login or the token of a person or of
+  // a program.
   string kind = 1;
   // Its id. Left out for a setting.
   optional uint64 id = 2;
@@ -156,6 +159,9 @@ message Event {
   uint64 number = 21;
   // Its hash there: SHA-256, in hexadecimal.
   string hash = 22;
+  // What `message` says, when the server built it. Left out when somebody wrote
+  // it, and in the events of a server older than this field.
+  AutomaticMessage automatic = 23;
 }
 
 // Which events come first.
@@ -244,6 +250,16 @@ message ExportEventsRequest {
 message ExportEventsResponse {
   // The file.
   bytes file = 1;
+}
+
+// Asks who can be looked for in the events, which needs the permission Audit.
+message ListEventAuthorsRequest {}
+
+// Every account and every integration that there is now, by their name. Whoever was
+// removed is not here, but what they did can still be looked for with their id.
+message ListEventAuthorsResponse {
+  // Only with their kind, their id and their name.
+  repeated EventAuthor authors = 1;
 }
 
 // Checks that nobody changed or took out an entry of a journal.

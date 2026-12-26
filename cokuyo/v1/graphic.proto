@@ -1,0 +1,251 @@
+// The images and the symbols: the pictures that a tenant gives to its views.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+// A picture that the tenant gave, such as a photo or a drawing of a machine. It is an
+// image, or a symbol when some of its parts change with values.
+message Graphic {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other image or symbol has.
+  string name = 3;
+  GraphicFile file = 4;
+  // What its parts do. Left out for an image.
+  Symbol symbol = 5;
+  GraphicChange last_change = 6;
+  // Why it cannot be read, such as when a later release stored it. Left out when it can.
+  // It then has no file and no symbol.
+  optional string error = 7;
+}
+
+// The last time that somebody saved an image or a symbol.
+message GraphicChange {
+  int64 at_us = 1;
+  // The name that whoever saved it had then.
+  string by = 2;
+}
+
+// What a picture is made as.
+enum GraphicFormat {
+  GRAPHIC_FORMAT_UNSPECIFIED = 0;
+  // A drawing, which can have parts. Only one of these can be a symbol.
+  GRAPHIC_FORMAT_SVG = 1;
+  GRAPHIC_FORMAT_PNG = 2;
+  GRAPHIC_FORMAT_JPEG = 3;
+  GRAPHIC_FORMAT_WEBP = 4;
+}
+
+// The file of an image or a symbol, as the server keeps it.
+message GraphicFile {
+  // Its SHA-256, in hexadecimal. The same file always has the same.
+  string hash = 1;
+  GraphicFormat format = 2;
+  // In bytes.
+  uint64 size = 3;
+  // Its size, in pixels or in the units of the drawing.
+  double width = 4;
+  double height = 5;
+  // The parts of a drawing that have a name, in the order that they are drawn.
+  repeated GraphicPart parts = 6;
+}
+
+// A part of a drawing that somebody named in the program that made it.
+message GraphicPart {
+  // No other part of the drawing has it. In the file, its element has it as `data-part`.
+  string name = 1;
+  // It is a text, or has one, so a value can be written in it.
+  bool is_text = 2;
+}
+
+// Something that the server took out of a drawing.
+message GraphicRemoval {
+  GraphicRemovalReason reason = 1;
+  // How many there were.
+  uint32 count = 2;
+}
+
+// What a drawing cannot have.
+enum GraphicRemovalReason {
+  GRAPHIC_REMOVAL_REASON_UNSPECIFIED = 0;
+  // Programs, also those that start with a click.
+  GRAPHIC_REMOVAL_REASON_SCRIPT = 1;
+  // Links to somewhere else. What had the link stays.
+  GRAPHIC_REMOVAL_REASON_LINK = 2;
+  // Pictures, fonts and the like that are not in the file itself.
+  GRAPHIC_REMOVAL_REASON_OUTSIDE = 3;
+  // Movements of its own: only a value moves something.
+  GRAPHIC_REMOVAL_REASON_ANIMATION = 4;
+  // Anything else that is not a drawing, such as a web page inside it.
+  GRAPHIC_REMOVAL_REASON_OTHER = 5;
+}
+
+// What the parts of a drawing do. A view that has the symbol says which variable each of
+// its data is, in the bindings of its element.
+message Symbol {
+  SymbolColors colors = 1;
+  // At most 50.
+  repeated SymbolDatum data = 2;
+  // At most 500.
+  repeated SymbolAction actions = 3;
+}
+
+// The colors of a symbol.
+enum SymbolColors {
+  // The same as THEME.
+  SYMBOL_COLORS_UNSPECIFIED = 0;
+  // Those of the theme of whoever looks at it.
+  SYMBOL_COLORS_THEME = 1;
+  // Those of its file.
+  SYMBOL_COLORS_OWN = 2;
+}
+
+// A value that a symbol needs.
+message SymbolDatum {
+  // The key that it has in the bindings of a view, such as "level": from 1 to 64
+  // characters, a to z without capital letters, 0 to 9, - and _.
+  string key = 1;
+  // How people call it.
+  string name = 2;
+  // What its variable can be: one or more. Each one must serve every action that uses it.
+  repeated SymbolDatumKind kinds = 3;
+}
+
+// What a variable of a symbol holds.
+enum SymbolDatumKind {
+  SYMBOL_DATUM_KIND_UNSPECIFIED = 0;
+  SYMBOL_DATUM_KIND_INT = 1;
+  SYMBOL_DATUM_KIND_FLOAT = 2;
+  SYMBOL_DATUM_KIND_BOOL = 3;
+  // Any text.
+  SYMBOL_DATUM_KIND_TEXT = 4;
+  // A text that can only be one of some.
+  SYMBOL_DATUM_KIND_OPTION = 5;
+}
+
+// Something that a part does with a value. A part does each thing once at most, and
+// either turns or spins.
+message SymbolAction {
+  // The name of the part.
+  string part = 1;
+  // The key of the datum.
+  string datum = 2;
+  oneof does {
+    SymbolColor color = 3;
+    SymbolFill fill = 4;
+    SymbolTurn turn = 5;
+    SymbolSpin spin = 6;
+    SymbolMove move = 7;
+    SymbolShow show = 8;
+    SymbolWrite write = 9;
+  }
+}
+
+// When a value is one of some.
+message SymbolCase {
+  oneof when {
+    // It is true, or false.
+    bool toggle = 1;
+    // It is this text.
+    string text = 2;
+    // It is a number from here to there.
+    SymbolRange range = 3;
+  }
+}
+
+// Some numbers, with both ends.
+message SymbolRange {
+  // Left out, from the lowest.
+  optional double from = 1;
+  // Left out, to the highest.
+  optional double to = 2;
+}
+
+// A part has another color. Takes a datum of any kind.
+message SymbolColor {
+  // The first case with the value counts. At most 50.
+  repeated SymbolColorCase cases = 1;
+  // The color for the rest of the values. Empty for that of the drawing.
+  string otherwise = 2;
+}
+
+// A color for some values.
+message SymbolColorCase {
+  SymbolCase case = 1;
+  // One of the theme, by its key, such as "full", or one such as "#1f4e79". Those of the
+  // alarms are not for this.
+  string color = 2;
+}
+
+// A part fills up, as a tank does. Takes a number or a bool, which has only the ends.
+message SymbolFill {
+  // The number with which it is empty.
+  double empty_at = 1;
+  // The number with which it is full. It may be the lower one.
+  double full_at = 2;
+  SymbolSide from = 3;
+}
+
+// A side of a part.
+enum SymbolSide {
+  // The same as BOTTOM.
+  SYMBOL_SIDE_UNSPECIFIED = 0;
+  SYMBOL_SIDE_BOTTOM = 1;
+  SYMBOL_SIDE_TOP = 2;
+  SYMBOL_SIDE_LEFT = 3;
+  SYMBOL_SIDE_RIGHT = 4;
+}
+
+// A part turns to an angle, as a needle does. Takes a number or a bool, which has only
+// the ends.
+message SymbolTurn {
+  // The number with which it is at each end.
+  double from = 1;
+  double to = 2;
+  // The angle at each end, in degrees clockwise from how it is drawn.
+  double from_angle = 3;
+  double to_angle = 4;
+  // What it turns around. Left out, its middle.
+  SymbolPoint center = 5;
+}
+
+// A part turns without stopping, as a fan does. Takes a datum of any kind.
+message SymbolSpin {
+  // The values with which it does. At least 1.
+  repeated SymbolCase cases = 1;
+  bool is_counterclockwise = 2;
+  // What it turns around. Left out, its middle.
+  SymbolPoint center = 3;
+}
+
+// A part moves from where it is drawn. Takes a number or a bool, which has only the ends.
+message SymbolMove {
+  // The number with which it is where it is drawn.
+  double from = 1;
+  // The number with which it is at the other end.
+  double to = 2;
+  // How far the other end is, in the units of the drawing.
+  double right = 3;
+  double down = 4;
+}
+
+// A part is seen only with some values. Takes a datum of any kind.
+message SymbolShow {
+  // At least 1.
+  repeated SymbolCase cases = 1;
+}
+
+// A text of the drawing says the value. Takes a datum of any kind.
+message SymbolWrite {
+  // Of a number. Left out, those that it has.
+  optional uint32 decimals = 1;
+  // Leaves out the unit of the variable.
+  bool without_unit = 2;
+}
+
+// A point of a drawing, in its units.
+message SymbolPoint {
+  double x = 1;
+  double y = 2;
+}

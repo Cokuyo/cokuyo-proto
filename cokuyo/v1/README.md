@@ -14,14 +14,15 @@ Version 1 of the Cokuyo protocol. Every file here declares `package cokuyo.v1;`.
 | `history.proto` | The past values of variables. |
 | `events.proto` | What happened: alarms, the server itself, and the audit trail. |
 | `error.proto` | The error that both channels share. |
-| `account.proto`, `role.proto` | The people and the programs that log in, and what they may do. |
+| `account.proto`, `role.proto` | The people, the programs and the control room screens that log in, and what they may do. |
 | `integration.proto` | Integrations, conversion profiles and the plugins. |
 | `gateway.proto` | Plant gateways, and what they and the server tell each other. |
 | `notification.proto` | Who is told of the alarms: notifiers, groups and rules. |
-| `auth_service.proto`, `accounts_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `gateway_service.proto`, `release_service.proto` | The resources of the request channel. |
+| `view.proto` | The views, with their widgets and connectors, and the first one that each role sees. |
+| `graphic.proto` | The images and the symbols that a tenant gives to its views, and what the parts of a symbol do. |
+| `auth_service.proto`, `accounts_service.proto`, `provider_service.proto`, `screen_service.proto`, `values_service.proto`, `namespace_service.proto`, `tenant_service.proto`, `integration_service.proto`, `history_service.proto`, `events_service.proto`, `notification_service.proto`, `view_service.proto`, `graphic_service.proto`, `gateway_service.proto`, `release_service.proto`, `backup_service.proto` | The resources of the request channel. |
 
-Single sign-on, screens and the rest of the administration are added as they are
-built.
+The rest of the administration is added as they are built.
 
 ## The live channel
 
@@ -63,7 +64,7 @@ it means is in `google/api/http.proto`, copied from
   in the query. A repeated one is written several times, and one inside another
   has a dot, such as `folder.path=/north`. An enum is written with its whole name
   or only with what tells its values apart: `mode=HISTORY_READ_MODE_RAW` or
-  `mode=raw`.
+  `mode=raw`. A yes or no is `true` or `false`.
 - What fails has an HTTP status and an `Error` as its body.
 - Lists come in pages: `page_size` and `cursor` in the request, `next_cursor` in
   the response, empty in the last page.

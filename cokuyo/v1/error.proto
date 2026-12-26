@@ -28,6 +28,13 @@ message Error {
   // values of a write. The items that are not here were fine, but were not done
   // either.
   repeated ItemError items = 8;
+  // What exactly is wrong, when the code does not tell it. A client uses it to
+  // explain it in the language of the person. Left out when there is no reason for
+  // it, and a client shows `message` then, as with one that it does not know.
+  ErrorReason reason = 9;
+  // What a client needs to explain the reason, each with its name, such as `least`
+  // with "12". The comment of each reason says which it has.
+  map<string, string> details = 10;
 }
 
 // What is wrong with one item of a request.
@@ -82,4 +89,151 @@ enum ErrorCode {
   // External driver without a program. It is never sent again on its own, as with
   // GATEWAY_OFFLINE.
   DRIVER_OFFLINE = 16;
+}
+
+// What exactly is wrong, to explain it to a person in their language. The list grows
+// with the screens that need it.
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+
+  // The old password is not the right one.
+  ERROR_REASON_WRONG_PASSWORD = 1;
+  // The new password has fewer characters than `least`.
+  ERROR_REASON_PASSWORD_TOO_SHORT = 2;
+  // The new password has more characters than `most`.
+  ERROR_REASON_PASSWORD_TOO_LONG = 3;
+  // The new password is among the first ones that somebody would try.
+  ERROR_REASON_PASSWORD_TOO_EASY = 4;
+  // Nothing else is allowed until the password is changed.
+  ERROR_REASON_PASSWORD_NOT_CHANGED = 5;
+  // The new password is the one that there was.
+  ERROR_REASON_SAME_PASSWORD = 6;
+  // The password is right, and the code of the second factor is missing.
+  ERROR_REASON_SECOND_FACTOR_NEEDED = 7;
+  // The code of the second factor is not right, or was used already.
+  ERROR_REASON_WRONG_CODE = 8;
+  // Nothing else is allowed until a second factor is added.
+  ERROR_REASON_SECOND_FACTOR_NOT_ADDED = 9;
+
+  // A text is empty. In a YAML, `property` says which text, here and in the next three,
+  // unless it is a name.
+  ERROR_REASON_TEXT_EMPTY = 10;
+  // A text has more characters than `most`.
+  ERROR_REASON_TEXT_TOO_LONG = 11;
+  // A text begins or ends with a space.
+  ERROR_REASON_TEXT_OUTER_SPACE = 12;
+  // A text has `character`, which is not allowed there.
+  ERROR_REASON_TEXT_CHARACTER = 13;
+
+  // The folder already has something with that name.
+  ERROR_REASON_NAME_TAKEN = 20;
+  // There is no such folder.
+  ERROR_REASON_NO_FOLDER = 21;
+  // There is no such variable.
+  ERROR_REASON_NO_VARIABLE = 22;
+  // There is no such alarm.
+  ERROR_REASON_NO_ALARM = 23;
+  // A folder would be inside itself.
+  ERROR_REASON_FOLDER_INSIDE_ITSELF = 24;
+  // There would be more than `most` folders one inside another.
+  ERROR_REASON_TOO_DEEP = 25;
+  // Only the server changes what is called with a `$` and what is inside it.
+  ERROR_REASON_RESERVED_NAME = 26;
+  // The type of a variable never changes.
+  ERROR_REASON_TYPE_CHANGED = 27;
+  // The minimum is above the maximum.
+  ERROR_REASON_MIN_ABOVE_MAX = 28;
+  // A limit or a deadband is not a finite number.
+  ERROR_REASON_NOT_FINITE = 29;
+  // A deadband is below zero.
+  ERROR_REASON_NEGATIVE_DEADBAND = 30;
+  // Only the history of a number can have a deadband.
+  ERROR_REASON_DEADBAND_NOT_FOR_TYPE = 31;
+  // The list of the only texts allowed is empty.
+  ERROR_REASON_NO_OPTIONS = 32;
+  // The list of the only texts allowed has more than `most`.
+  ERROR_REASON_TOO_MANY_OPTIONS = 33;
+  // The list of the only texts allowed has one twice.
+  ERROR_REASON_REPEATED_OPTION = 34;
+  // An option, or the text of an alarm, is longer than the variable can hold.
+  ERROR_REASON_LONGER_THAN_VARIABLE = 35;
+  // A variable of that type can never raise the alarm.
+  ERROR_REASON_ALARM_NOT_FOR_TYPE = 36;
+  // The variable would have more alarms than `most`.
+  ERROR_REASON_TOO_MANY_ALARMS = 37;
+  // The folder of a plant gateway would be inside that of another one.
+  ERROR_REASON_GATEWAYS_OVERLAP = 38;
+  // A plant gateway writes the variable, which must stay in its folder.
+  ERROR_REASON_LEAVES_GATEWAY = 39;
+  // The tree changed all the time while it was imported.
+  ERROR_REASON_TREE_CHANGED = 40;
+
+  // It is not a YAML. The message says what is wrong.
+  ERROR_REASON_YAML_NOT_VALID = 60;
+  // `property` must be an integer, and it is `text`.
+  ERROR_REASON_YAML_NOT_INTEGER = 61;
+  // `property` must be a number, and it is `text`.
+  ERROR_REASON_YAML_NOT_NUMBER = 62;
+  // `property` must be true or false, and it is `text`.
+  ERROR_REASON_YAML_NOT_BOOLEAN = 63;
+  // `property` must be a time, such as 10s, and it is `text`.
+  ERROR_REASON_YAML_NOT_DURATION = 64;
+  // `property` must be one of `options`, which are separated by commas, and it is
+  // `text`.
+  ERROR_REASON_YAML_NOT_OPTION = 65;
+  // There is nothing called `property` there.
+  ERROR_REASON_YAML_UNKNOWN_PROPERTY = 66;
+  // `name` is there twice.
+  ERROR_REASON_YAML_REPEATED = 67;
+  // `name` is neither a folder, with what it has inside, nor a variable, with its
+  // type.
+  ERROR_REASON_YAML_NOT_ITEM = 68;
+  // `name` has a range or a list that is not well written.
+  ERROR_REASON_YAML_WRONG_RANGE = 69;
+  // An alarm must have one condition.
+  ERROR_REASON_YAML_ALARM_CONDITION = 70;
+  // A new alarm needs its priority.
+  ERROR_REASON_YAML_ALARM_PRIORITY = 71;
+  // It has `count` folders and variables, and can have at most `most`.
+  ERROR_REASON_YAML_TOO_LARGE = 72;
+
+  // A file is not an SVG, a PNG, a JPEG or a WebP.
+  ERROR_REASON_FILE_NOT_PICTURE = 80;
+  // A file starts as a picture, but the rest is wrong.
+  ERROR_REASON_FILE_DAMAGED = 81;
+  // A file has more bytes than `most`.
+  ERROR_REASON_FILE_TOO_LARGE = 82;
+  // A side of a picture has more pixels than `most`.
+  ERROR_REASON_PICTURE_TOO_BIG = 83;
+  // A picture moves by itself.
+  ERROR_REASON_PICTURE_ANIMATED = 84;
+  // A drawing does not say its size.
+  ERROR_REASON_DRAWING_NO_SIZE = 85;
+  // A drawing has too many things.
+  ERROR_REASON_DRAWING_TOO_COMPLEX = 86;
+  // Only an SVG can be a symbol.
+  ERROR_REASON_SYMBOL_NOT_DRAWING = 87;
+  // The files of the tenant would have more bytes together than `most`.
+  ERROR_REASON_FILES_FULL = 88;
+
+  // A link of an email or of an administrator was used already, or is too old.
+  ERROR_REASON_LINK_ENDED = 100;
+  // The tenant only lets this person in with an account of a provider.
+  ERROR_REASON_SIGN_ON_REQUIRED = 101;
+  // Logging in with a provider took too long, or began in another browser.
+  ERROR_REASON_SIGN_ON_ENDED = 102;
+  // The provider does not answer, or did not accept it. The message says why.
+  ERROR_REASON_PROVIDER_FAILED = 103;
+  // No person of the tenant has this account of the provider linked.
+  ERROR_REASON_PROVIDER_NOT_LINKED = 104;
+  // Another person has this account of the provider linked.
+  ERROR_REASON_PROVIDER_TAKEN = 105;
+  // The PIN is not the right one, or that person cannot take a screen now.
+  ERROR_REASON_WRONG_PIN = 106;
+  // A PIN must have from `least` to `most` digits, and nothing else.
+  ERROR_REASON_PIN_NOT_VALID = 107;
+  // The PIN is among the first ones that somebody would try.
+  ERROR_REASON_PIN_TOO_EASY = 108;
+  // No screen shows this code now.
+  ERROR_REASON_NO_SCREEN_CODE = 109;
 }

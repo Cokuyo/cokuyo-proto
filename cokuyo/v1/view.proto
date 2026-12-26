@@ -1,0 +1,135 @@
+// The views: what an operator sees of the plant, drawn by whoever edits them.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/integration.proto";
+import "cokuyo/v1/role.proto";
+
+// A view: a drawing of a fixed size with widgets, such as a tank or a button, and the
+// connectors between them, such as a pipe. It gives no permission: of each variable,
+// an account sees and writes what it may anywhere else.
+message View {
+  uint64 id = 1;
+  // It is another number after each change. See the README.
+  uint64 revision = 2;
+  // Its name, which no other view has.
+  string name = 3;
+  // Its size, in points. A client makes it larger or smaller to fit its screen.
+  uint32 width = 4;
+  uint32 height = 5;
+  // What it has, from back to front: each one covers those before it.
+  repeated ViewElement elements = 6;
+  ViewChange last_change = 7;
+  // Why it cannot be read, such as when a later release stored it. Left out when it can.
+  // It then has no size and no elements.
+  optional string error = 8;
+  // Nothing in it moves, such as a fan that turns, whoever looks at it.
+  bool is_still = 9;
+}
+
+// The last time that somebody saved a view.
+message ViewChange {
+  int64 at_us = 1;
+  // The name that whoever saved it had then.
+  string by = 2;
+}
+
+// A widget or a connector of a view.
+message ViewElement {
+  // Its number, from 1, which no other element of the view has. Whoever saves the view
+  // gives it.
+  uint32 id = 1;
+  // What it is, such as "tank" or "pipe". The server does not know the types: a client
+  // that does not know one says so in its place.
+  string type = 2;
+  // The version of the settings of its type, for a client that changes what they are.
+  // At least 1.
+  uint32 settings_version = 3;
+  // The settings of its type. The rest have their default.
+  repeated FieldValue settings = 4;
+  // The variables that it shows or writes.
+  repeated ViewBinding bindings = 5;
+  // The view that it leads to. It may have been removed since.
+  optional uint64 view = 6;
+  oneof place {
+    // Of a widget.
+    ViewBox box = 7;
+    // Of a connector.
+    ViewPath path = 8;
+  }
+  // The image or the symbol that it shows. It may have been removed since.
+  optional uint64 graphic = 9;
+}
+
+// What an element does with a variable.
+message ViewBinding {
+  // What the variable is for its type, such as "level". A type may take several
+  // variables for the same, such as the lines of a chart: they go in order.
+  string key = 1;
+  // The id of the variable. It may have been removed since, or whoever opens the view may
+  // not be allowed to see it.
+  uint64 variable = 2;
+}
+
+// Where a widget is.
+message ViewBox {
+  // Its top left corner, from the top left corner of the view.
+  sint32 x = 1;
+  sint32 y = 2;
+  // At least 1.
+  uint32 width = 3;
+  uint32 height = 4;
+}
+
+// Where a connector goes.
+message ViewPath {
+  ViewEnd from = 1;
+  ViewEnd to = 2;
+  // Where it turns, in order, from the top left corner of the view.
+  repeated ViewPoint corners = 3;
+}
+
+// An end of a connector.
+message ViewEnd {
+  // The widget that it is joined to, by its id. It then moves with it.
+  optional uint32 element = 1;
+  // Where it is, from the top left corner of that widget, or from that of the view when it
+  // is joined to none.
+  ViewPoint point = 2;
+}
+
+// A point of a view.
+message ViewPoint {
+  sint32 x = 1;
+  sint32 y = 2;
+}
+
+// A view as a list has it, without its elements.
+message ViewSummary {
+  uint64 id = 1;
+  uint64 revision = 2;
+  string name = 3;
+  uint32 width = 4;
+  uint32 height = 5;
+  ViewChange last_change = 6;
+  // Why it cannot be read. Left out when it can.
+  optional string error = 7;
+}
+
+// A view that another one leads to.
+message LinkedView {
+  uint64 id = 1;
+  string name = 2;
+  // The variables that it has, for a client that says whether something is wrong there.
+  repeated uint64 variables = 3;
+}
+
+// The first view that the accounts with a role see.
+message RoleEntryView {
+  RoleRef role = 1;
+  // The name of the role, when the tenant created it. Empty for one that every tenant has.
+  string name = 2;
+  // Left out when the role has none of its own: that of the tenant counts.
+  optional uint64 view = 3;
+}

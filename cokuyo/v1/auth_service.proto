@@ -151,6 +151,44 @@ service AuthService {
   rpc DeletePin(DeletePinRequest) returns (DeletePinResponse) {
     option (google.api.http) = {delete: "/api/v1/auth/pin"};
   }
+  // Begins to log the `cokuyo` command in with a browser. It needs no login. A person
+  // opens the page `/command/<request>` of the server, logs in there as always and
+  // allows it, which gives the code for FinishCommandLogin.
+  rpc StartCommandLogin(StartCommandLoginRequest) returns (StartCommandLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/command"
+      body: "*"
+    };
+  }
+  // What a command asks for, for whoever has to allow it. Only for a person in the web
+  // app, here and in the next two. NOT_FOUND, with the reason COMMAND_LOGIN_ENDED, when
+  // the request does not work any more, or somebody else already answered it.
+  rpc GetCommandLogin(GetCommandLoginRequest) returns (GetCommandLoginResponse) {
+    option (google.api.http) = {get: "/api/v1/auth/command/{request}"};
+  }
+  // Lets the command in as whoever asks.
+  rpc AllowCommandLogin(AllowCommandLoginRequest) returns (AllowCommandLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/command/{request}/allow"
+      body: "*"
+    };
+  }
+  // The request does not work any more.
+  rpc RefuseCommandLogin(RefuseCommandLoginRequest) returns (RefuseCommandLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/command/{request}/refuse"
+      body: "*"
+    };
+  }
+  // Logs the command in, with the code that the page gave. UNAUTHENTICATED with the
+  // reason WRONG_COMMAND_CODE when it is not that one, and with COMMAND_LOGIN_ENDED when
+  // the request does not work any more, which is also after several wrong codes.
+  rpc FinishCommandLogin(FinishCommandLoginRequest) returns (FinishCommandLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/command/{request}/finish"
+      body: "*"
+    };
+  }
   rpc LoginService(LoginServiceRequest) returns (LoginServiceResponse) {
     option (google.api.http) = {
       post: "/api/v1/auth/service-login"
@@ -396,6 +434,96 @@ message RenewRecoveryCodesRequest {
 // The new ones.
 message RenewRecoveryCodesResponse {
   repeated string recovery_codes = 1;
+}
+
+// Begins to log a command in.
+message StartCommandLoginRequest {
+  // The port of 127.0.0.1 where the command waits for the browser, which goes to
+  // `http://127.0.0.1:<port>/<request>?code=<code>`, or without a code when the person
+  // refused. Left out when the browser is on another computer: the page shows the code
+  // then, and the person types it in the terminal.
+  optional uint32 port = 1;
+}
+
+// The request waits to be allowed.
+message StartCommandLoginResponse {
+  // Such as `7QK2-M4XD`.
+  string request = 1;
+  // What the command keeps, so that the code is of no use to anybody else.
+  string secret = 2;
+  // When the request stops working.
+  int64 expires_us = 3;
+}
+
+// Asks about the request of a command.
+message GetCommandLoginRequest {
+  string request = 1;
+}
+
+// The request of a command.
+message GetCommandLoginResponse {
+  // The request, as the terminal shows it.
+  string request = 1;
+  // The address of the computer where the command is.
+  string address = 2;
+  CommandLoginState state = 3;
+  // When the request stops working.
+  int64 expires_us = 4;
+}
+
+// How far the request of a command is.
+enum CommandLoginState {
+  COMMAND_LOGIN_STATE_UNSPECIFIED = 0;
+  // Nobody has answered yet.
+  COMMAND_LOGIN_STATE_WAITING = 1;
+  // Whoever asks allowed it, and the command has not used the code yet.
+  COMMAND_LOGIN_STATE_ALLOWED = 2;
+  // Whoever asks refused it.
+  COMMAND_LOGIN_STATE_REFUSED = 3;
+  // The command is in, as whoever asks.
+  COMMAND_LOGIN_STATE_FINISHED = 4;
+}
+
+// Lets a command in.
+message AllowCommandLoginRequest {
+  string request = 1;
+}
+
+// The command can come in.
+message AllowCommandLoginResponse {
+  // Such as `K4T7-9QXM`. It works once.
+  string code = 1;
+  // When the code stops working.
+  int64 expires_us = 2;
+  // The port of 127.0.0.1 where to take it, as in StartCommandLogin. Left out when the
+  // person has to type it.
+  optional uint32 port = 3;
+}
+
+// Does not let a command in.
+message RefuseCommandLoginRequest {
+  string request = 1;
+}
+
+// The command stays out.
+message RefuseCommandLoginResponse {
+  // As in AllowCommandLogin.
+  optional uint32 port = 1;
+}
+
+// Logs a command in.
+message FinishCommandLoginRequest {
+  string request = 1;
+  string secret = 2;
+  // Small letters, spaces and hyphens do not matter.
+  string code = 3;
+}
+
+// The command is logged in.
+message FinishCommandLoginResponse {
+  Session session = 1;
+  // The email of the person who allowed it.
+  string email = 2;
 }
 
 // Logs a program in.

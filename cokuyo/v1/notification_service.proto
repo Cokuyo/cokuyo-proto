@@ -152,6 +152,8 @@ message TestNotifierResponse {
   // Why it was not sent. Left out when it was: the mail server or the program that
   // gets it took it.
   optional string error = 1;
+  // The error in other languages, as in NotifierStatus.
+  map<string, string> translations = 2;
 }
 
 // Asks for the notification groups.

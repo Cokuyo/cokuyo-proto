@@ -37,6 +37,9 @@ message NotifierStatus {
   optional string error = 3;
   // How many times it failed since the server started.
   uint64 error_count = 4;
+  // The error in other languages, by the code of each one, such as "es". Empty when
+  // it is the same in all of them, as what a mail server answers.
+  map<string, string> translations = 5;
 }
 
 // The states of a notifier.

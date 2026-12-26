@@ -35,6 +35,10 @@ message Error {
   // What a client needs to explain the reason, each with its name, such as `least`
   // with "12". The comment of each reason says which it has.
   map<string, string> details = 10;
+  // The message in other languages, by the code of each one, such as "es". A client that
+  // has no text for the reason shows the one of the person. Empty when the server only
+  // has it in English.
+  map<string, string> translations = 11;
 }
 
 // What is wrong with one item of a request.
@@ -236,4 +240,8 @@ enum ErrorReason {
   ERROR_REASON_PIN_TOO_EASY = 108;
   // No screen shows this code now.
   ERROR_REASON_NO_SCREEN_CODE = 109;
+  // The request of a command to log in took too long, was used already or was refused.
+  ERROR_REASON_COMMAND_LOGIN_ENDED = 110;
+  // It is not the code that the page gave for the command.
+  ERROR_REASON_WRONG_COMMAND_CODE = 111;
 }

@@ -83,6 +83,10 @@ message UpdateProviderRequest {
   optional string client_secret = 4;
   // False also ends the sessions that began with it.
   optional bool active = 5;
+  // Another id of this server at the provider. The accounts that were linked stay, and go on
+  // working where the provider calls a person the same in every application, as Google does.
+  // Microsoft does not: with another application, each person links their account again.
+  optional string client_id = 6;
 }
 
 // The provider is changed.

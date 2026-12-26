@@ -35,6 +35,10 @@ message Error {
   // What a client needs to explain the reason, each with its name, such as `least`
   // with "12". The comment of each reason says which it has.
   map<string, string> details = 10;
+  // The message in other languages, by the code of each one, such as "es". A client that
+  // has no text for the reason shows the one of the person. Empty when the server only
+  // has it in English.
+  map<string, string> translations = 11;
 }
 
 // What is wrong with one item of a request.

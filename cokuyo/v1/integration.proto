@@ -278,6 +278,9 @@ message IntegrationStatus {
   repeated FailingPoint failing = 5;
   // The last things that happened to it since then, from the oldest. Empty in a list of integrations.
   repeated IntegrationMessage messages = 6;
+  // The error in other languages, by the code of each one, such as "es". Empty when
+  // it is the same in all of them, as what a device answers.
+  map<string, string> translations = 7;
 }
 
 // The states of an integration.
@@ -302,6 +305,8 @@ message FailingPoint {
   // Its position in the table, from 0.
   uint32 position = 1;
   string error = 2;
+  // The error in other languages, as in IntegrationStatus.
+  map<string, string> translations = 3;
 }
 
 // Something that happened to an integration, for people.
@@ -312,6 +317,8 @@ message IntegrationMessage {
   string text = 3;
   // How many times in a row it happened.
   uint32 times = 4;
+  // The text in other languages, as in IntegrationStatus.
+  map<string, string> translations = 5;
 }
 
 // How serious a message is.

@@ -94,6 +94,8 @@ message GatewayUpdate {
   uint64 size = 4;
   // Why it failed. Empty when it did not.
   string error = 5;
+  // The error in other languages, as in IntegrationStatus.
+  map<string, string> translations = 6;
 }
 
 // The state of an update.
@@ -118,6 +120,8 @@ message GatewayPlugin {
   // Why it cannot be used in that computer, such as on another operating system.
   // Left out when it can.
   optional string unavailable = 3;
+  // The same in other languages, by the code of each one, such as "es".
+  map<string, string> translations = 4;
 }
 
 // What a gateway says of itself when it connects.

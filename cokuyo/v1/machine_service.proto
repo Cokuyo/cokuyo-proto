@@ -1,0 +1,88 @@
+// The `machine` resource of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "google/api/annotations.proto";
+
+// Shows how the machine where the server runs is set up, such as its port and where its
+// backups go.
+//
+// Nothing here can be changed: those settings are in a file or in the environment of that
+// machine, and the server reads them when it starts.
+service MachineService {
+  // Needs the permission Tenant. PERMISSION_DENIED also when the machine is not of the
+  // tenant, as in the cloud.
+  rpc GetMachineSettings(GetMachineSettingsRequest) returns (GetMachineSettingsResponse) {
+    option (google.api.http) = {get: "/api/v1/machine/settings"};
+  }
+}
+
+// Asks for every setting of the machine.
+message GetMachineSettingsRequest {}
+
+// The settings with which the server started.
+message GetMachineSettingsResponse {
+  // By what they are about.
+  repeated MachineSettingsGroup groups = 1;
+  // The settings file of the server, such as "/etc/cokuyo/settings.yaml". It may not
+  // exist.
+  string file = 2;
+  Installation installation = 3;
+}
+
+// How the server was installed, which says how it is started again after a change.
+enum Installation {
+  INSTALLATION_UNSPECIFIED = 0;
+  // Somebody starts the program, or a service of their own does.
+  INSTALLATION_BY_HAND = 1;
+  // The service that the package of Linux brings, `cokuyo`.
+  INSTALLATION_SERVICE = 2;
+  // A container, whose settings are in its environment.
+  INSTALLATION_CONTAINER = 3;
+}
+
+// Settings of the machine about the same thing.
+message MachineSettingsGroup {
+  // Its name, such as "backups".
+  string name = 1;
+  repeated MachineSetting settings = 2;
+}
+
+// One setting of the machine.
+message MachineSetting {
+  // Its name in the group, such as "target".
+  string key = 1;
+  // The value in use, always as text, such as "443". Left out when it has none, and for a
+  // secret.
+  optional string value = 2;
+  // The value that it has when nobody gives one. Left out when there is none.
+  optional string default_value = 3;
+  // Whether it is a secret, such as a password. Only whether it was given is told.
+  bool secret = 4;
+  // Who gave the value in use.
+  MachineSettingSource source = 5;
+  // Where it was read, with the source FILE or SECRET_FILE. Empty with the others.
+  string source_file = 6;
+  // The line of that file, from 1. Only with the source FILE.
+  optional uint32 source_line = 7;
+  // The environment variable that also gives it, such as "COKUYO_BACKUPS_TARGET".
+  string variable = 8;
+  // What it does, in English, for whoever changes it.
+  string description = 9;
+}
+
+// Who gave the value of a setting of the machine.
+enum MachineSettingSource {
+  MACHINE_SETTING_SOURCE_UNSPECIFIED = 0;
+  // Nobody: it is the default.
+  MACHINE_SETTING_SOURCE_DEFAULT = 1;
+  // The operating system, for the name of the server.
+  MACHINE_SETTING_SOURCE_HOST_NAME = 2;
+  // The environment variable of the setting.
+  MACHINE_SETTING_SOURCE_VARIABLE = 3;
+  // The file that the environment variable of a secret names.
+  MACHINE_SETTING_SOURCE_SECRET_FILE = 4;
+  // The settings file.
+  MACHINE_SETTING_SOURCE_FILE = 5;
+}

@@ -93,7 +93,11 @@ service ProfilesService {
 }
 
 // Asks for the plugins that this server has.
-message ListPluginsRequest {}
+message ListPluginsRequest {
+  // The language of the names, the labels and the helps, as in "es". They are in English
+  // when it is empty, or when the server does not have that one.
+  string language = 1;
+}
 
 // The plugins of this server.
 message ListPluginsResponse {

@@ -4,6 +4,7 @@ syntax = "proto3";
 package cokuyo.v1;
 
 import "cokuyo/v1/integration.proto";
+import "cokuyo/v1/values.proto";
 import "google/api/annotations.proto";
 
 // Manages the integrations of the tenant, which connect its variables to devices
@@ -89,6 +90,15 @@ service ProfilesService {
   // IN_USE while an integration uses it.
   rpc DeleteProfile(DeleteProfileRequest) returns (DeleteProfileResponse) {
     option (google.api.http) = {delete: "/api/v1/profiles/{id}"};
+  }
+  // Says what some steps make of a value, without storing anything. Any account can ask
+  // for it. The errors of the steps are those of CreateProfile, and INVALID_REQUEST also
+  // when they do not convert that value.
+  rpc TryProfile(TryProfileRequest) returns (TryProfileResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/profiles/try"
+      body: "*"
+    };
   }
 }
 
@@ -277,3 +287,16 @@ message DeleteProfileRequest {
 
 // The profile is removed.
 message DeleteProfileResponse {}
+
+// Asks what some steps make of a value.
+message TryProfileRequest {
+  // In the order in which the value goes through them.
+  repeated ConversionStep steps = 1;
+  // What the device would give.
+  Data raw = 2;
+}
+
+// What the variable would have.
+message TryProfileResponse {
+  Data value = 1;
+}

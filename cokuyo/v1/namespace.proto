@@ -5,6 +5,7 @@ package cokuyo.v1;
 
 import "cokuyo/v1/alarm.proto";
 import "cokuyo/v1/error.proto";
+import "cokuyo/v1/role.proto";
 import "cokuyo/v1/values.proto";
 
 // A folder of the tree.
@@ -116,7 +117,8 @@ message BrowseRequest {
   bool only_folders = 4;
 }
 
-// A page of a folder: first its folders and then its variables, both by name.
+// A page of a folder: first its folders and then its variables, both by name, with
+// `pump2` before `pump10`.
 //
 // An account that may view only some folders sees in the ones that lead to them
 // just the names of the folders on the way.
@@ -127,6 +129,9 @@ message BrowseResponse {
   string next_cursor = 3;
   // How much there is directly in each of `folders`, in the same order.
   repeated FolderCount counts = 4;
+  // What the account may do in the folder that was asked for, so that a client can hide
+  // the rest. The server checks every request anyway.
+  repeated FolderAction actions = 5;
 }
 
 // How much there is directly in a folder, of what the account may view.
@@ -146,7 +151,7 @@ message FindVariablesRequest {
   // Looks also in the folders inside it.
   bool recursive = 2;
   // Only those with these words, in capitals or not. Each word must be in the path of
-  // the variable from `folder` on, and one of them at least in its own name.
+  // the variable from `folder` on: in its name, or in that of a folder it is in.
   string text = 3;
   // Only those in one of these states. In any when left out.
   repeated VariableState states = 4;
@@ -227,6 +232,8 @@ message LocatedVariable {
   // Its path, such as "/north/line1/temperature".
   string path = 1;
   Variable variable = 2;
+  // What the account may do with it, as in BrowseResponse.
+  repeated FolderAction actions = 3;
 }
 
 // Changes the tree, all of it or nothing. Larger changes go through

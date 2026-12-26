@@ -1,0 +1,179 @@
+// The `views` and `entry-views` resources of the request channel.
+syntax = "proto3";
+
+package cokuyo.v1;
+
+import "cokuyo/v1/namespace.proto";
+import "cokuyo/v1/role.proto";
+import "cokuyo/v1/values.proto";
+import "cokuyo/v1/view.proto";
+import "google/api/annotations.proto";
+
+// Manages the views of the tenant. Any account may read them, and changing them needs the
+// permission Views.
+service ViewsService {
+  rpc ListViews(ListViewsRequest) returns (ListViewsResponse) {
+    option (google.api.http) = {get: "/api/v1/views"};
+  }
+  // Also says what the views that it leads to have, to tell whether something is wrong
+  // there.
+  rpc GetView(GetViewRequest) returns (GetViewResponse) {
+    option (google.api.http) = {get: "/api/v1/views/{id}"};
+  }
+  // INVALID_REQUEST when an element is wrong. The field `items` of the error then has the
+  // elements that are.
+  rpc CreateView(CreateViewRequest) returns (CreateViewResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/views"
+      body: "*"
+    };
+  }
+  // The same errors as to create one. Everybody sees it from then on.
+  rpc UpdateView(UpdateViewRequest) returns (UpdateViewResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/views/{id}"
+      body: "*"
+    };
+  }
+  // What leads to it stays, and leads nowhere.
+  rpc DeleteView(DeleteViewRequest) returns (DeleteViewResponse) {
+    option (google.api.http) = {delete: "/api/v1/views/{id}"};
+  }
+
+  // The first view that whoever asks sees: that of the first of their roles that has one,
+  // or else that of the tenant.
+  rpc GetEntryView(GetEntryViewRequest) returns (GetEntryViewResponse) {
+    option (google.api.http) = {get: "/api/v1/entry-views/mine"};
+  }
+  // The first view that everybody sees, by role. It needs the permission Views.
+  rpc ListEntryViews(ListEntryViewsRequest) returns (ListEntryViewsResponse) {
+    option (google.api.http) = {get: "/api/v1/entry-views"};
+  }
+  // All of the changes are done, or none.
+  rpc UpdateEntryViews(UpdateEntryViewsRequest) returns (UpdateEntryViewsResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/entry-views"
+      body: "*"
+    };
+  }
+}
+
+// Asks for the views. With `variable`, `folder` or `view`, only for those that use any of
+// them, such as to warn a person before removing it.
+message ListViewsRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+  // Those that have this variable.
+  VariableRef variable = 3;
+  // Those that have a variable of this folder, or of one inside it.
+  FolderRef folder = 4;
+  // Those that lead to this view, by its id.
+  optional uint64 view = 5;
+}
+
+// A page of views.
+message ListViewsResponse {
+  repeated ViewSummary views = 1;
+  string next_cursor = 2;
+}
+
+// Asks for a view.
+message GetViewRequest {
+  uint64 id = 1;
+  // The revision that the client has already. While the view is still that one, the answer
+  // comes without it.
+  optional uint64 known_revision = 2;
+}
+
+// A view.
+message GetViewResponse {
+  // Left out when it is still the one that the client has.
+  View view = 1;
+  // The views that it leads to, except those that were removed.
+  repeated LinkedView linked = 2;
+}
+
+// Creates a view.
+message CreateViewRequest {
+  string name = 1;
+  // Its size, from 100 to 10,000 points. Left out, it is 1920 by 1080.
+  optional uint32 width = 2;
+  optional uint32 height = 3;
+  // From back to front. At most 1,000.
+  repeated ViewElement elements = 4;
+}
+
+// The view is created.
+message CreateViewResponse {
+  View view = 1;
+}
+
+// Changes a view. What is left out stays.
+message UpdateViewRequest {
+  uint64 id = 1;
+  // The revision of the view that the edit started from. Left out, it is not checked
+  // whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional uint32 width = 4;
+  optional uint32 height = 5;
+  // All its elements from now on.
+  ViewElements elements = 6;
+}
+
+// All the elements of a view.
+message ViewElements {
+  repeated ViewElement elements = 1;
+}
+
+// The view is changed.
+message UpdateViewResponse {
+  View view = 1;
+}
+
+// Removes a view.
+message DeleteViewRequest {
+  uint64 id = 1;
+  // The revision of the view that was seen. Left out, it is not checked whether somebody
+  // else changed it since.
+  optional uint64 revision = 2;
+}
+
+// The view is removed.
+message DeleteViewResponse {}
+
+// Asks for the first view that whoever asks sees.
+message GetEntryViewRequest {}
+
+// The first view of an account.
+message GetEntryViewResponse {
+  // Its id. Left out when there is none.
+  optional uint64 view = 1;
+}
+
+// Asks for the first view of every role.
+message ListEntryViewsRequest {}
+
+// The first views of the tenant.
+message ListEntryViewsResponse {
+  // That of whoever has no role with one of its own. Left out when there is none.
+  optional uint64 tenant_view = 1;
+  // Every role, also those with none of their own.
+  repeated RoleEntryView roles = 2;
+}
+
+// Changes the first views. Those that are not named stay.
+message UpdateEntryViewsRequest {
+  repeated EntryViewChange changes = 1;
+}
+
+// A change of a first view.
+message EntryViewChange {
+  // Of which role. Left out, it is that of the tenant.
+  RoleRef role = 1;
+  // The view from now on. Left out, there is none.
+  optional uint64 view = 2;
+}
+
+// The first views are changed.
+message UpdateEntryViewsResponse {}

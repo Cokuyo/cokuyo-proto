@@ -240,4 +240,8 @@ enum ErrorReason {
   ERROR_REASON_PIN_TOO_EASY = 108;
   // No screen shows this code now.
   ERROR_REASON_NO_SCREEN_CODE = 109;
+  // The request of a command to log in took too long, was used already or was refused.
+  ERROR_REASON_COMMAND_LOGIN_ENDED = 110;
+  // It is not the code that the page gave for the command.
+  ERROR_REASON_WRONG_COMMAND_CODE = 111;
 }

@@ -1,0 +1,225 @@
+// The `updates` resource of the request channel.
+syntax = "proto3";
+
+package lirays.v1;
+
+import "google/api/annotations.proto";
+
+// Takes the server, and its plant gateways, to newer versions of LiRAYS.
+//
+// The server looks once a day where the versions are published, and installs nothing by
+// itself. The service cannot install anything either: it asks a program of the
+// administrator of the machine, which takes only what LiRAYS signed and only what is newer.
+//
+// Everything is PERMISSION_DENIED when the machine is not of the tenant, as in the cloud.
+service UpdatesService {
+  // Needs the permission Tenant or Gateways.
+  rpc GetUpdates(GetUpdatesRequest) returns (GetUpdatesResponse) {
+    option (google.api.http) = {get: "/api/v1/updates"};
+  }
+  // Looks now for a newer version, and answers once it knows. That it cannot reach the
+  // place of the versions is not an error: the answer says it. Needs the same as
+  // GetUpdates.
+  rpc CheckUpdates(CheckUpdatesRequest) returns (CheckUpdatesResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/updates/check"
+      body: "*"
+    };
+  }
+  // Asks to install a version in the machine of the server, and answers at once.
+  // GetUpdates says how it goes. The server stops meanwhile, so every connection is cut,
+  // and it makes a backup before it starts again. If the new version does not work, the
+  // one of before comes back with its data.
+  //
+  // Needs the permission Tenant, and leaves an entry in the audit trail. INVALID_REQUEST
+  // when this machine cannot be updated so, as a container, and when the version is not
+  // the newest one that GetUpdates gives. CONFLICT while another is being installed.
+  rpc InstallUpdate(InstallUpdateRequest) returns (InstallUpdateResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/updates/install"
+      body: "*"
+    };
+  }
+  // Takes plant gateways to the version of the server, one after another, and answers at
+  // once. The server downloads what they need when it does not have it. After one that
+  // fails, the rest are left as they are.
+  //
+  // Needs the permission Gateways, and leaves an entry in the audit trail for each one.
+  // INVALID_REQUEST when a gateway that was named cannot be updated, or when there is
+  // none to update. CONFLICT while others are being updated.
+  rpc UpdateGateways(UpdateGatewaysRequest) returns (UpdateGatewaysResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/updates/gateways"
+      body: "*"
+    };
+  }
+}
+
+// Asks for the versions that there are.
+message GetUpdatesRequest {}
+
+// The versions that there are.
+message GetUpdatesResponse {
+  Updates updates = 1;
+}
+
+// Asks to look now.
+message CheckUpdatesRequest {}
+
+// What there is.
+message CheckUpdatesResponse {
+  Updates updates = 1;
+}
+
+// Asks to install a version.
+message InstallUpdateRequest {
+  // The newest version, such as "1.2.0".
+  string version = 1;
+  // The password of whoever asks. Left out when their account has none.
+  optional string password = 2;
+}
+
+// It was asked for.
+message InstallUpdateResponse {
+  Updates updates = 1;
+}
+
+// Asks to update plant gateways.
+message UpdateGatewaysRequest {
+  // Their ids. Without any, all those that are connected, allow it and have an older
+  // version.
+  repeated uint64 gateways = 1;
+}
+
+// It began.
+message UpdateGatewaysResponse {
+  Updates updates = 1;
+}
+
+// The version of the server, and the newer one that there may be.
+message Updates {
+  // The version that runs.
+  string version = 1;
+  // How this machine was installed, which says what updates it.
+  UpdatePackage package = 2;
+  // The name of the file that updates this machine, such as "lirays-server-arm64.deb".
+  // Empty when none does.
+  string file = 3;
+  // What to download with another computer when the server has no internet: the file of
+  // the newest version, and what else must be in the same folder.
+  repeated string downloads = 4;
+  // Whether InstallUpdate works in this machine. Its settings can turn it off.
+  bool can_install = 5;
+  // Whether the server looks once a day.
+  bool checks_daily = 6;
+  // How it went the last time that it looked. Left out before the first one.
+  optional UpdateCheck check = 7;
+  // The newest version that it saw, which may be the one that runs. Left out when it saw
+  // none.
+  optional PublishedVersion newest = 8;
+  // The last update of this machine. Left out when there was none.
+  optional UpdateProgress progress = 9;
+  // The files that update the plant gateways to the version of the server.
+  repeated GatewayUpdateFile gateway_files = 10;
+  // The gateways that were asked for the last time, in order, since the server started.
+  repeated GatewayTurn gateway_turns = 11;
+  // Whether they are being updated now.
+  bool updating_gateways = 12;
+}
+
+// How a machine was installed.
+enum UpdatePackage {
+  UPDATE_PACKAGE_UNSPECIFIED = 0;
+  // By hand, so whoever did it updates it.
+  UPDATE_PACKAGE_NONE = 1;
+  // The package of Debian, Ubuntu and Raspberry Pi OS.
+  UPDATE_PACKAGE_DEB = 2;
+  // The package of Red Hat, Rocky and Alma.
+  UPDATE_PACKAGE_RPM = 3;
+  // The archive for any other Linux.
+  UPDATE_PACKAGE_ARCHIVE = 4;
+  // A container, which is updated with a newer image.
+  UPDATE_PACKAGE_CONTAINER = 5;
+}
+
+// How it went to look for a newer version.
+message UpdateCheck {
+  int64 at_us = 1;
+  // Whether the place of the versions answered. When it did not, the server may have no
+  // internet.
+  bool reached = 2;
+  // Why it did not go well, in English. Left out when it did.
+  optional string problem = 3;
+}
+
+// A version that is published.
+message PublishedVersion {
+  string version = 1;
+  // What is new in it, in Markdown and in English.
+  string notes = 2;
+  // Whether it is newer than the one that runs.
+  bool newer = 3;
+}
+
+// How an update of the machine of the server goes, or how it ended.
+message UpdateProgress {
+  UpdateStep step = 1;
+  // The version of before.
+  string from = 2;
+  // The version that was asked for.
+  string to = 3;
+  int64 began_us = 4;
+  // Since when it is in this step.
+  int64 since_us = 5;
+  // Why it did not go well, in English. Only with FAILED and WENT_BACK.
+  optional string error = 6;
+}
+
+// The steps of an update.
+enum UpdateStep {
+  UPDATE_STEP_UNSPECIFIED = 0;
+  // It was asked for, and it has not begun.
+  UPDATE_STEP_ASKED = 1;
+  UPDATE_STEP_DOWNLOADING = 2;
+  UPDATE_STEP_INSTALLING = 3;
+  // The new version starts, and it is seen whether it works.
+  UPDATE_STEP_TRYING = 4;
+  UPDATE_STEP_DONE = 5;
+  // Nothing changed.
+  UPDATE_STEP_FAILED = 6;
+  // The new version did not work, and the one of before runs again.
+  UPDATE_STEP_WENT_BACK = 7;
+}
+
+// What updates the plant gateways with a kind of computer.
+message GatewayUpdateFile {
+  // The kind of computer, such as "linux-arm64".
+  string computer = 1;
+  // Where it can be downloaded, to give it to a server without internet.
+  string url = 2;
+}
+
+// A plant gateway that was asked to update.
+message GatewayTurn {
+  uint64 gateway = 1;
+  GatewayTurnState state = 2;
+  // Why it failed. Only with FAILED.
+  optional string error = 3;
+  // The error in other languages, by the code of each one, such as "es".
+  map<string, string> translations = 4;
+}
+
+// How it goes with a plant gateway that was asked to update.
+enum GatewayTurnState {
+  GATEWAY_TURN_STATE_UNSPECIFIED = 0;
+  // Another one goes before.
+  GATEWAY_TURN_STATE_WAITING = 1;
+  // The server downloads what it needs.
+  GATEWAY_TURN_STATE_DOWNLOADING = 2;
+  // Its own status says how it goes.
+  GATEWAY_TURN_STATE_UPDATING = 3;
+  GATEWAY_TURN_STATE_DONE = 4;
+  GATEWAY_TURN_STATE_FAILED = 5;
+  // One before it failed, so it was left as it was.
+  GATEWAY_TURN_STATE_LEFT = 6;
+}

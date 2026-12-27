@@ -98,7 +98,7 @@ message CreateGatewayRequest {
   // 1 GB, and dropping the oldest values, for what is left out.
   BufferSettings buffer = 3;
   // Whether the server may give it another version of LiRAYS. When it is left out, it
-  // may in the LiRAYS cloud, and may not in any other server.
+  // may.
   optional bool remote_updates = 4;
 }
 

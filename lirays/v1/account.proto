@@ -1,0 +1,111 @@
+// Accounts: the people and the programs that log in to a tenant.
+syntax = "proto3";
+
+package lirays.v1;
+
+import "lirays/v1/role.proto";
+
+// A person.
+message User {
+  // It never changes, and no other account of the tenant ever has it.
+  uint64 id = 1;
+  string name = 2;
+  // What they log in with, in lowercase.
+  string email = 3;
+  // They may do everything that any of these allows.
+  repeated RoleRef roles = 4;
+  // Whether they can log in. An account is never removed, so that the audit
+  // trail always says who did what.
+  bool active = 5;
+  int64 created_us = 6;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 7;
+  // Whether they have a password. Who has none and no provider has not accepted the
+  // invitation yet.
+  bool has_password = 8;
+  // Whether a login with the password asks for a code too.
+  bool has_second_factor = 9;
+  // The providers with an account linked, by their ids.
+  repeated uint64 providers = 10;
+  // Whether they have a PIN to take control room screens.
+  bool has_pin = 11;
+}
+
+// A control room screen: a browser that always shows the plant, and where operators work
+// once they take it with their PIN.
+message Screen {
+  // It never changes, and no other account of the tenant ever has it.
+  uint64 id = 1;
+  string name = 2;
+  // What it shows while nobody has it: what any of these lets view, and nothing else.
+  repeated RoleRef roles = 3;
+  // How long it waits without being used before it goes back to view only, in
+  // milliseconds. Left out when it is what the settings of the tenant say.
+  optional uint64 idle_ms = 4;
+  int64 created_us = 5;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 6;
+}
+
+// The way in for a new user.
+message Invitation {
+  // Whether it was sent by email.
+  bool sent = 1;
+  // The link, to give it by hand, when it was not. It is never shown again.
+  string link = 2;
+  // Why it could not be sent, when the server has a mail server.
+  string problem = 3;
+  int64 expires_us = 4;
+}
+
+// How a person wants to see LiRAYS, in any browser where they log in.
+message Preferences {
+  // The language of the web app and of the emails, as in "es" or "es-MX". Left out
+  // when they chose none: it is then English.
+  optional string language = 1;
+  // That of the device when left out.
+  Theme theme = 2;
+}
+
+// The colors of the web app.
+enum Theme {
+  THEME_UNSPECIFIED = 0;
+  // Dark text on a light background.
+  THEME_LIGHT = 1;
+  // Light text on a dark background.
+  THEME_DARK = 2;
+}
+
+// A program.
+message ServiceAccount {
+  // It never changes, and no other account of the tenant ever has it.
+  uint64 id = 1;
+  string name = 2;
+  // The user who answers for it.
+  uint64 owner = 3;
+  // The user who created it. Left out when it was created on the machine of the
+  // server.
+  optional uint64 created_by = 4;
+  // It may do everything that any of these allows.
+  repeated RoleRef roles = 5;
+  // Whether it can log in.
+  bool active = 6;
+  int64 created_us = 7;
+  // Another number after each change. An edit carries the one it started from.
+  uint64 revision = 8;
+}
+
+// A token of a service account, without the token itself.
+message ServiceToken {
+  uint64 id = 1;
+  // The service account.
+  uint64 account = 2;
+  int64 created_us = 3;
+  // When it stops working. Left out when it works until it is removed.
+  optional int64 expires_us = 4;
+}
+
+// All the roles of an account.
+message RoleList {
+  repeated RoleRef roles = 1;
+}

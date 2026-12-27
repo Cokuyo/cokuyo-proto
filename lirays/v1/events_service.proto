@@ -1,0 +1,27 @@
+// The `events` resource of the request channel.
+syntax = "proto3";
+
+package lirays.v1;
+
+import "google/api/annotations.proto";
+import "lirays/v1/events.proto";
+
+// Searches and downloads what happened, and checks that nobody changed it.
+service EventsService {
+  rpc ReadEvents(ReadEventsRequest) returns (ReadEventsResponse) {
+    option (google.api.http) = {get: "/api/v1/events"};
+  }
+  // The body of the response is the file itself.
+  rpc ExportEvents(ExportEventsRequest) returns (ExportEventsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/events/export"
+      response_body: "file"
+    };
+  }
+  rpc ListEventAuthors(ListEventAuthorsRequest) returns (ListEventAuthorsResponse) {
+    option (google.api.http) = {get: "/api/v1/events/authors"};
+  }
+  rpc VerifyEvents(VerifyEventsRequest) returns (VerifyEventsResponse) {
+    option (google.api.http) = {get: "/api/v1/events/verification"};
+  }
+}

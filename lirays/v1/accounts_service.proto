@@ -1,0 +1,314 @@
+// The `users`, `roles`, `service-accounts` and `tokens` resources of the request
+// channel.
+//
+// All of it needs the permission Accounts. Besides, nobody can give a role, or
+// change an account or a role, that allows more than what they may do themselves:
+// PERMISSION_DENIED.
+syntax = "proto3";
+
+package lirays.v1;
+
+import "google/api/annotations.proto";
+import "lirays/v1/account.proto";
+import "lirays/v1/role.proto";
+
+// Manages the people of the tenant.
+service UsersService {
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {get: "/api/v1/users"};
+  }
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/users"
+      body: "*"
+    };
+  }
+  // IN_USE when the tenant would be left without an administrator.
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/users/{id}"
+      body: "*"
+    };
+  }
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/users/{id}/password"
+      body: "*"
+    };
+  }
+  // Another invitation for who has not accepted theirs, which stops working.
+  // INVALID_REQUEST for who already has a way to log in.
+  rpc InviteUser(InviteUserRequest) returns (InviteUserResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/users/{id}/invitation"
+      body: "*"
+    };
+  }
+  // For who lost their app and their recovery codes.
+  rpc DeleteUserSecondFactor(DeleteUserSecondFactorRequest) returns (DeleteUserSecondFactorResponse) {
+    option (google.api.http) = {delete: "/api/v1/users/{id}/second-factor"};
+  }
+}
+
+// Manages the roles that the tenant created.
+service RolesService {
+  rpc ListRoles(ListRolesRequest) returns (ListRolesResponse) {
+    option (google.api.http) = {get: "/api/v1/roles"};
+  }
+  rpc CreateRole(CreateRoleRequest) returns (CreateRoleResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/roles"
+      body: "*"
+    };
+  }
+  rpc UpdateRole(UpdateRoleRequest) returns (UpdateRoleResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/roles/{id}"
+      body: "*"
+    };
+  }
+  // IN_USE while an account has it.
+  rpc DeleteRole(DeleteRoleRequest) returns (DeleteRoleResponse) {
+    option (google.api.http) = {delete: "/api/v1/roles/{id}"};
+  }
+}
+
+// Manages the accounts of programs and their tokens.
+service ServiceAccountsService {
+  rpc ListServiceAccounts(ListServiceAccountsRequest) returns (ListServiceAccountsResponse) {
+    option (google.api.http) = {get: "/api/v1/service-accounts"};
+  }
+  rpc CreateServiceAccount(CreateServiceAccountRequest) returns (CreateServiceAccountResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/service-accounts"
+      body: "*"
+    };
+  }
+  rpc UpdateServiceAccount(UpdateServiceAccountRequest) returns (UpdateServiceAccountResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/service-accounts/{id}"
+      body: "*"
+    };
+  }
+  rpc ListServiceTokens(ListServiceTokensRequest) returns (ListServiceTokensResponse) {
+    option (google.api.http) = {get: "/api/v1/tokens"};
+  }
+  rpc CreateServiceToken(CreateServiceTokenRequest) returns (CreateServiceTokenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tokens"
+      body: "*"
+    };
+  }
+  rpc DeleteServiceToken(DeleteServiceTokenRequest) returns (DeleteServiceTokenResponse) {
+    option (google.api.http) = {delete: "/api/v1/tokens/{id}"};
+  }
+}
+
+// Asks for the users, also those that are not active.
+message ListUsersRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of users.
+message ListUsersResponse {
+  repeated User users = 1;
+  string next_cursor = 2;
+}
+
+// Creates a user.
+message CreateUserRequest {
+  string name = 1;
+  string email = 2;
+  repeated RoleRef roles = 3;
+  // The first password. It is only good to choose another. Left out, they are invited:
+  // they choose their own, or link an account of a provider.
+  string password = 4;
+  // The language of the invitation, as in "es".
+  string language = 5;
+}
+
+// The user is created.
+message CreateUserResponse {
+  User user = 1;
+  // Unless they have a password.
+  Invitation invitation = 2;
+}
+
+// Changes a user. What is left out stays.
+message UpdateUserRequest {
+  uint64 id = 1;
+  // The revision of the user that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional string email = 4;
+  // All the roles from now on.
+  RoleList roles = 5;
+  // Whether they can log in. False logs them out everywhere.
+  optional bool active = 6;
+}
+
+// The user is changed.
+message UpdateUserResponse {
+  User user = 1;
+}
+
+// Gives a user another password, only good to choose their own, and logs them
+// out everywhere.
+message ResetPasswordRequest {
+  uint64 id = 1;
+  string password = 2;
+}
+
+// The password is changed.
+message ResetPasswordResponse {}
+
+// Invites a user again.
+message InviteUserRequest {
+  uint64 id = 1;
+  // The language of the invitation, as in "es".
+  string language = 2;
+}
+
+// The new invitation.
+message InviteUserResponse {
+  Invitation invitation = 1;
+}
+
+// Removes the second factor of a user.
+message DeleteUserSecondFactorRequest {
+  uint64 id = 1;
+}
+
+// They log in with the password alone, until they add another.
+message DeleteUserSecondFactorResponse {}
+
+// Asks for the roles that the tenant created. The built-in ones are always the
+// same.
+message ListRolesRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of roles.
+message ListRolesResponse {
+  repeated Role roles = 1;
+  string next_cursor = 2;
+}
+
+// Creates a role.
+message CreateRoleRequest {
+  string name = 1;
+  Permissions permissions = 2;
+}
+
+// The role is created.
+message CreateRoleResponse {
+  Role role = 1;
+}
+
+// Changes a role, and with it what every account that has it may do. What is
+// left out stays.
+message UpdateRoleRequest {
+  uint64 id = 1;
+  // The revision of the role that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  // All that it allows from now on.
+  Permissions permissions = 4;
+}
+
+// The role is changed.
+message UpdateRoleResponse {
+  Role role = 1;
+}
+
+// Removes a role.
+message DeleteRoleRequest {
+  uint64 id = 1;
+}
+
+// The role is removed.
+message DeleteRoleResponse {}
+
+// Asks for the service accounts, also those that are not active.
+message ListServiceAccountsRequest {
+  uint32 page_size = 1;
+  string cursor = 2;
+}
+
+// A page of service accounts.
+message ListServiceAccountsResponse {
+  repeated ServiceAccount service_accounts = 1;
+  string next_cursor = 2;
+}
+
+// Creates a service account. It cannot log in until it has a token.
+message CreateServiceAccountRequest {
+  // No other service account may have it.
+  string name = 1;
+  // The user who answers for it. Whoever asks, when left out.
+  optional uint64 owner = 2;
+  repeated RoleRef roles = 3;
+}
+
+// The service account is created.
+message CreateServiceAccountResponse {
+  ServiceAccount service_account = 1;
+}
+
+// Changes a service account. What is left out stays.
+message UpdateServiceAccountRequest {
+  uint64 id = 1;
+  // The revision of the service account that the edit started from. Left out, it is not
+  // checked whether somebody else changed it since.
+  optional uint64 revision = 2;
+  optional string name = 3;
+  optional uint64 owner = 4;
+  // All the roles from now on.
+  RoleList roles = 5;
+  // Whether it can log in. False closes its connections.
+  optional bool active = 6;
+}
+
+// The service account is changed.
+message UpdateServiceAccountResponse {
+  ServiceAccount service_account = 1;
+}
+
+// Asks for the tokens of a service account.
+message ListServiceTokensRequest {
+  uint64 account = 1;
+  uint32 page_size = 2;
+  string cursor = 3;
+}
+
+// A page of tokens.
+message ListServiceTokensResponse {
+  repeated ServiceToken tokens = 1;
+  string next_cursor = 2;
+}
+
+// Creates a token for a service account.
+message CreateServiceTokenRequest {
+  uint64 account = 1;
+  // When it stops working. Left out when it works until it is removed.
+  optional int64 expires_us = 2;
+}
+
+// The token is created.
+message CreateServiceTokenResponse {
+  ServiceToken token = 1;
+  // The token itself. It is never shown again.
+  string secret = 2;
+}
+
+// Removes a token: it stops working at once.
+message DeleteServiceTokenRequest {
+  uint64 id = 1;
+}
+
+// The token is removed.
+message DeleteServiceTokenResponse {}

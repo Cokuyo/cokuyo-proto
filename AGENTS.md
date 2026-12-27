@@ -1,6 +1,6 @@
-# cokuyo-proto: instructions for agents
+# lirays-proto: instructions for agents
 
-This repository holds the Protocol Buffers definitions of the Cokuyo client
+This repository holds the Protocol Buffers definitions of the LiRAYS client
 protocol. The server and the SDKs (Rust, TypeScript, Python) generate their
 code from it. It is open source under the MIT license.
 
@@ -9,15 +9,15 @@ code from it. It is open source under the MIT license.
 ```
 buf.yaml             buf configuration: one module, lint and breaking rules
 google/api/          how an rpc is made over HTTP; copied from googleapis, never edited
-cokuyo/v1/           package cokuyo.v1, the first major version; its README lists the files
+lirays/v1/           package lirays.v1, the first major version; its README lists the files
 .github/workflows/   CI: buf lint, buf format and buf breaking
 ```
 
 ## Rules
 
-- One package per major version: `cokuyo.v1`, then `cokuyo.v2`. The folder
-  matches the package (`cokuyo/v1/` holds `package cokuyo.v1;`).
-- Until `v1.0.0`, which is tagged when version 1 of Cokuyo is released,
+- One package per major version: `lirays.v1`, then `lirays.v2`. The folder
+  matches the package (`lirays/v1/` holds `package lirays.v1;`).
+- Until `v1.0.0`, which is tagged when version 1 of LiRAYS is released,
   anything may change, and releases are tagged `v0.<minor>.<patch>`.
 - From `v1.0.0` on, changes within a major version only add. `buf breaking`
   refuses anything else on every pull request, compared with the latest
@@ -27,7 +27,7 @@ cokuyo/v1/           package cokuyo.v1, the first major version; its README list
 - Files must pass `buf lint` (STANDARD rules) and `buf format`.
 - A release is a git tag `v<major>.<minor>.<patch>`, such as `v1.0.0`. The
   SDKs and the server pin a tag, never a branch, once released.
-- Nothing here may depend on private Cokuyo code. Keep private details out of
+- Nothing here may depend on private LiRAYS code. Keep private details out of
   files, issues and pull requests: this repository is public.
 - Write everything in English.
 

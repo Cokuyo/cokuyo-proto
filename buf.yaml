@@ -1,6 +1,6 @@
-# Configuration of the buf CLI (https://buf.build) for the Cokuyo protocol.
-# One module at the root: files live in cokuyo/<major>/, such as cokuyo/v1/,
-# and their package is cokuyo.<major>, such as cokuyo.v1.
+# Configuration of the buf CLI (https://buf.build) for the LiRAYS protocol.
+# One module at the root: files live in lirays/<major>/, such as lirays/v1/,
+# and their package is lirays.<major>, such as lirays.v1.
 version: v2
 modules:
   - path: .
@@ -13,13 +13,13 @@ lint:
   # The codes of an error have no prefix: people read them in JSON.
   ignore_only:
     ENUM_VALUE_PREFIX:
-      - cokuyo/v1/error.proto
+      - lirays/v1/error.proto
     ENUM_ZERO_VALUE_SUFFIX:
-      - cokuyo/v1/error.proto
+      - lirays/v1/error.proto
 breaking:
-  # FILE is the strictest set: within a package, such as cokuyo.v1, nothing
+  # FILE is the strictest set: within a package, such as lirays.v1, nothing
   # may be removed, renamed, renumbered or retyped. A breaking change goes in
-  # a new major package, such as cokuyo.v2. CI checks it only from the tag
+  # a new major package, such as lirays.v2. CI checks it only from the tag
   # v1.0.0 on: until then, while version 1 is built, anything may change.
   ignore:
     - google
